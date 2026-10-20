@@ -6,7 +6,7 @@ public class Order
 {
     public Guid Id { get; set; }
     public Guid IntegrationTypeId { get; set; }
-    public string RequestedBy { get; set; } = string.Empty;
+    public required string RequestedBy { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public OrderStatus Status { get; set; }
 

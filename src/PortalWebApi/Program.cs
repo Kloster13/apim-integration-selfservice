@@ -1,9 +1,14 @@
+using DatabaseRepositories;
+using Microsoft.EntityFrameworkCore;
 using Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
+
+builder.Services.AddDatabase(builder.Configuration.GetConnectionString("Default")
+    ?? throw new InvalidOperationException("Connection string 'Default' is missing."));
 
 builder.Services.AddScoped<OrchestrationService>();
 
@@ -17,6 +22,10 @@ if (app.Environment.IsDevelopment())
   {
     options.SwaggerEndpoint("/openapi/v1.json", "v1");
   });
+  using var scope = app.Services.CreateScope();
+  var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+  await context.Database.MigrateAsync();
+  await DatabaseSeeder.SeedAsync(context);
 }
 
 //app.UseHttpsRedirection();

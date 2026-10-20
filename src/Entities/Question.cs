@@ -7,7 +7,7 @@ public class Question
     public Guid Id { get; set; }
     public Guid IntegrationTypeId { get; set; }
     public int QuestionOrder { get; set; }
-    public string Text { get; set; } = string.Empty;
+    public required string Text { get; set; }
     public QuestionType QuestionType { get; set; }
     public bool IsRequired { get; set; }
 

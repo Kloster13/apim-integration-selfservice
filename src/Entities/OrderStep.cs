@@ -6,7 +6,7 @@ public class OrderStep
 {
     public Guid Id { get; set; }
     public Guid OrderId { get; set; }
-    public string ServiceName { get; set; } = string.Empty;
+    public required string ServiceName { get; set; }
     public StepStatus Status { get; set; }
 
     /// <summary>JSONB payload.</summary>
