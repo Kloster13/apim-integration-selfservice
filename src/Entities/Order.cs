@@ -1,0 +1,16 @@
+using Entities.Enums;
+
+namespace Entities;
+
+public class Order
+{
+    public Guid Id { get; set; }
+    public Guid IntegrationTypeId { get; set; }
+    public string RequestedBy { get; set; } = string.Empty;
+    public DateTimeOffset CreatedAt { get; set; }
+    public OrderStatus Status { get; set; }
+
+    public IntegrationType IntegrationType { get; set; } = null!;
+    public ICollection<OrderAnswer> Answers { get; set; } = new List<OrderAnswer>();
+    public ICollection<OrderStep> Steps { get; set; } = new List<OrderStep>();
+}
