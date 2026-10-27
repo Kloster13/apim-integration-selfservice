@@ -10,7 +10,9 @@ builder.Services.AddOpenApi();
 builder.Services.AddDatabase(builder.Configuration.GetConnectionString("Default")
     ?? throw new InvalidOperationException("Connection string 'Default' is missing."));
 
+builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<OrchestrationService>();
+
 
 var app = builder.Build();
 

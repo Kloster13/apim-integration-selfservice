@@ -4,7 +4,7 @@ using RepositoryContracts;
 
 namespace DatabaseRepositories;
 
-internal sealed class OrderRepository(AppDbContext context) : IOrderRepository
+public class OrderRepository(AppDbContext context) : IOrderRepository
 {
     public Task<Order?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         context.Orders.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, cancellationToken);

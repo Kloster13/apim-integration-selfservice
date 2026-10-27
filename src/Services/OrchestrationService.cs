@@ -1,14 +1,12 @@
-﻿namespace Services;
+﻿using Entities;
+using RepositoryContracts;
 
-public class OrchestrationService
+namespace Services;
+
+public class OrchestrationService(IIntegrationTypeRepository integrationTypeRepository)
 {
-  public OrchestrationService()
+  public async Task<IntegrationType?> GetFirstQuestion()
   {
-  }
-
-  public string GetFirstQuestion()
-  {
-    Guid yo = Guid.NewGuid();
-    return yo.ToString();
+    return await integrationTypeRepository.GetWithQuestionsByNameAsync("REST API");
   }
 }

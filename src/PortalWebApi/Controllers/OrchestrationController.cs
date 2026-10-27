@@ -7,12 +7,10 @@ namespace PortalWebApi.Controllers;
 [Route("api/orchestration")]
 public class OrchestrationController(OrchestrationService orcService) : ControllerBase
 {
-  private readonly OrchestrationService orcService = orcService;
-  
   [HttpGet]
   public async Task<IActionResult> GetFirstQuestion()
   {
-    var toReturn = orcService.GetFirstQuestion();
+    var toReturn = await orcService.GetFirstQuestion();
     return Ok(toReturn);
   }
 }
