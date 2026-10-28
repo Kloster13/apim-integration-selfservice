@@ -4,6 +4,7 @@ namespace RepositoryContracts;
 
 public interface IOrderRepository
 {
-  Task<Order?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
-  Task<IReadOnlyList<Order>> GetAllAsync(CancellationToken cancellationToken = default);
+  Task<Order?> GetByIdAsync(Guid id, CancellationToken ct = default);
+  Task<IReadOnlyList<Order>> GetAllAsync(CancellationToken ct = default);
+  Task<Order> CreateOrder(Order order, CancellationToken ct);
 }

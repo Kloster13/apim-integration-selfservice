@@ -2,7 +2,7 @@ using Entities;
 using Microsoft.EntityFrameworkCore;
 using RepositoryContracts;
 
-namespace DatabaseRepositories;
+namespace DatabaseRepositories.RepositoryImplementations;
 
 public class IntegrationTypeRepository(AppDbContext context) : IIntegrationTypeRepository
 {
@@ -16,10 +16,26 @@ public class IntegrationTypeRepository(AppDbContext context) : IIntegrationTypeR
     return await context.IntegrationTypes.AsNoTracking().ToListAsync(ct);
   }
 
-  public async Task<IntegrationType?> GetWithQuestionsByNameAsync(string name, CancellationToken ct = default)
+  public async Task<IntegrationType?> GetByIdWithQuestionsAsync(Guid id, CancellationToken ct = default)
   {
     return await context.IntegrationTypes.AsNoTracking()
-      .Include(i => i.Questions)
-      .FirstOrDefaultAsync(i => i.Name.Equals(name), ct);
+      .AsNoTracking()
+      .AsSplitQuery()
+      .Include(x => x.Questions.OrderBy(q => q.QuestionOrder))
+      .ThenInclude(q => q.AnswerOptions)
+      .Include(x => x.Questions)
+      .ThenInclude(q => q.OutgoingTransitions)
+      .FirstOrDefaultAsync(x => x.Id == id, ct);
   }
+
+  public async Task<IntegrationType?> GetWithStartQuestionAsync(Guid integrationId, CancellationToken ct = default)
+  {
+    return await context.IntegrationTypes
+      .AsNoTracking()
+      .AsSplitQuery()
+      .Include(x=>x.Questions.Where(q=>q.IsStart))
+      .ThenInclude(q => q.AnswerOptions)
+      .SingleOrDefaultAsync((x=>x.Id==integrationId), ct);
+  }
+  
 }

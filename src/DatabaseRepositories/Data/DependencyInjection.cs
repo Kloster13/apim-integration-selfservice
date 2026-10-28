@@ -1,9 +1,11 @@
+using DatabaseRepositories.RepositoryImplementations;
+using Entities;
 using Entities.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using RepositoryContracts;
 
-namespace DatabaseRepositories;
+namespace DatabaseRepositories.Data;
 
 public static class DependencyInjection
 {
@@ -18,6 +20,7 @@ public static class DependencyInjection
         }));
         services.AddScoped<IIntegrationTypeRepository, IntegrationTypeRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<IQuestionRepository, QuestionRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         return services;

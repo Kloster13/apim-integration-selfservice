@@ -2,13 +2,19 @@ using Entities;
 using Microsoft.EntityFrameworkCore;
 using RepositoryContracts;
 
-namespace DatabaseRepositories;
+namespace DatabaseRepositories.RepositoryImplementations;
 
 public class OrderRepository(AppDbContext context) : IOrderRepository
 {
-    public Task<Order?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
-        context.Orders.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+  public Task<Order?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
+    context.Orders.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct);
 
-    public async Task<IReadOnlyList<Order>> GetAllAsync(CancellationToken cancellationToken = default) =>
-        await context.Orders.AsNoTracking().ToListAsync(cancellationToken);
+  public async Task<IReadOnlyList<Order>> GetAllAsync(CancellationToken ct = default) =>
+    await context.Orders.AsNoTracking().ToListAsync(ct);
+
+  public Task<Order> CreateOrder(Order order, CancellationToken ct)
+  {
+    context.Orders.Add(order);
+    return Task.FromResult(order);
+  }
 }

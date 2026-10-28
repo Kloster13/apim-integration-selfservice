@@ -1,6 +1,6 @@
 using RepositoryContracts;
 
-namespace DatabaseRepositories;
+namespace DatabaseRepositories.RepositoryImplementations;
 
 internal sealed class UnitOfWork(AppDbContext context) : IUnitOfWork
 {

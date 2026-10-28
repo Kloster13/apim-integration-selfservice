@@ -1,5 +1,7 @@
 using DatabaseRepositories;
+using DatabaseRepositories.Data;
 using Microsoft.EntityFrameworkCore;
+using PortalWebApi;
 using Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,7 +13,7 @@ builder.Services.AddDatabase(builder.Configuration.GetConnectionString("Default"
     ?? throw new InvalidOperationException("Connection string 'Default' is missing."));
 
 builder.Services.AddScoped<OrderService>();
-builder.Services.AddScoped<OrchestrationService>();
+builder.Services.AddScoped<IntegrationService>();
 
 
 var app = builder.Build();
@@ -29,7 +31,7 @@ if (app.Environment.IsDevelopment())
   await context.Database.MigrateAsync();
   await DatabaseSeeder.SeedAsync(context);
 }
-
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 //app.UseHttpsRedirection();
 app.MapControllers();
 app.Run();
