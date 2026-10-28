@@ -1,0 +1,29 @@
+services:
+  servicebus-sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: servicebus-sql
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "Local-Dev-Passw0rd!"
+    networks:
+      - sb-emulator
+
+  servicebus-emulator:
+    image: mcr.microsoft.com/azure-messaging/servicebus-emulator:latest
+    container_name: servicebus-emulator
+    depends_on:
+      - servicebus-sql
+    ports:
+      - "5672:5672"   # AMQP, used by the ServiceBusClient
+      - "5300:5300"   # health endpoint
+    environment:
+      ACCEPT_EULA: "Y"
+      SQL_SERVER: servicebus-sql
+      MSSQL_SA_PASSWORD: "Local-Dev-Passw0rd!"
+    volumes:
+      - ./servicebus-config.json:/ServiceBus_Emulator/ConfigFiles/Config.json:ro
+    networks:
+      - sb-emulator
+
+networks:
+  sb-emulator:

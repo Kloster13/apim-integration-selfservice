@@ -1,18 +1,18 @@
-﻿
+
 Microsoft Visual Studio Solution File, Format Version 12.00
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{EA8C2595-9C0E-46A6-B13C-0AF2BC147F7B}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "PortalBackend", "PortalBackend", "{9A3CE5EE-DDF8-42B8-B41F-966352589161}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PortalWebApi", "src\PortalWebApi\PortalWebApi.csproj", "{74E70DF2-DBAD-4A98-AF0C-999E1DFE2688}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PortalWebApi", "src\PortalBackend\PortalWebApi\PortalWebApi.csproj", "{74E70DF2-DBAD-4A98-AF0C-999E1DFE2688}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Services", "src\Services\Services.csproj", "{7625AD60-0327-49DF-AEDE-A26E19478721}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Services", "src\PortalBackend\Services\Services.csproj", "{7625AD60-0327-49DF-AEDE-A26E19478721}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Entities", "src\Entities\Entities.csproj", "{F1C0832D-0D6C-43B1-BA99-23075597F4C6}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Entities", "src\PortalBackend\Entities\Entities.csproj", "{F1C0832D-0D6C-43B1-BA99-23075597F4C6}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RepositoryContracts", "src\RepositoryContracts\RepositoryContracts.csproj", "{0DDA6FEC-5825-4679-9A2A-58FCA54E0D3A}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RepositoryContracts", "src\PortalBackend\RepositoryContracts\RepositoryContracts.csproj", "{0DDA6FEC-5825-4679-9A2A-58FCA54E0D3A}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DatabaseRepositories", "src\DatabaseRepositories\DatabaseRepositories.csproj", "{34871661-8E5B-49E0-B358-F6C79AE2F3EA}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DatabaseRepositories", "src\PortalBackend\DatabaseRepositories\DatabaseRepositories.csproj", "{34871661-8E5B-49E0-B358-F6C79AE2F3EA}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
