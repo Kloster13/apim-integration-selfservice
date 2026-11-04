@@ -8,7 +8,10 @@ namespace DatabaseRepositories.RepositoryImplementations;
 public class OrderRepository(AppDbContext context) : IOrderRepository
 {
   public Task<Order?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
-    context.Orders.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct);
+    context.Orders.AsNoTracking().Include(x => x.IntegrationType).FirstOrDefaultAsync(x => x.Id == id, ct);
+
+  public Task<Order?> GetTrackedByIdAsync(Guid id, CancellationToken ct = default) =>
+    context.Orders.FirstOrDefaultAsync(x => x.Id == id, ct);
 
   public async Task<IReadOnlyList<Order>> GetAllAsync(CancellationToken ct = default) =>
     await context.Orders.AsNoTracking().ToListAsync(ct);

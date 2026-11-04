@@ -2,13 +2,13 @@
 using Entities.Enums;
 using Contracts.Exceptions;
 using Contracts.RepositoryContracts;
-using Contracts.ServiceBusContracts;
+using Messaging.Contracts;
 using Messaging.Dtos;
 using Services.Dtos;
 
 namespace Services;
 
-public class OrderService(IOrderRepository orderRepo, IIntegrationTypeRepository integrationRepo, IUnitOfWork uow, IOrderMessagesPublisher messagesPublisher)
+public class OrderService(IOrderRepository orderRepo, IIntegrationTypeRepository integrationRepo, IUnitOfWork uow, IOrderMessagePublisher messagePublisher)
 {
   public async Task<OrderConfirmationResponse> CreateOrder(QuestionsWithAnswersRequest request, CancellationToken ct = default)
   {
@@ -31,8 +31,22 @@ public class OrderService(IOrderRepository orderRepo, IIntegrationTypeRepository
     await orderRepo.CreateOrder(toCreate, ct);
     await uow.SaveChangesAsync(ct);
     
-    await messagesPublisher.PublishOrderCreatedAsync(new OrderCreatedMessage(toCreate.Id,toCreate.RequestedBy,type.Name),CancellationToken.None);
+    await messagePublisher.PublishAsync("OrderCreated",new OrderCreatedMessage(toCreate.Id,toCreate.RequestedBy,type.Name),CancellationToken.None);
 
     return new OrderConfirmationResponse();
+  }
+
+  public async Task<Order?> GetOrderInfo(Guid orderId)
+  {
+    return await orderRepo.GetByIdAsync(orderId);
+  }
+
+  public async Task UpdateOrderStatusAsync(Guid orderId, OrderStatus status, CancellationToken ct = default)
+  {
+    var order = await orderRepo.GetTrackedByIdAsync(orderId, ct)
+      ?? throw new NotFoundException($"Order {orderId} not found");
+
+    order.Status = status;
+    await uow.SaveChangesAsync(ct);
   }
 }

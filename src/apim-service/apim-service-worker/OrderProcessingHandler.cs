@@ -1,11 +1,14 @@
-﻿using Messaging.Dtos;
+﻿using Messaging.Contracts;
+using Messaging.Dtos;
 
 namespace apim_service;
 
-public class OrderProcessingHandler
+public class OrderProcessingHandler(IOrderMessagePublisher publisher)
 {
-  public async Task HandleAsync(OrderCreatedMessage? message, CancellationToken ct)
+  public async Task HandleAsync(OrderCreatedMessage message, CancellationToken ct)
   {
-    Console.WriteLine($"{message?.OrderId} |{message?.RequestedBy}| {message?.Message}");
+    Console.WriteLine($"{message.RequestedBy}| {message.Message}");
+    var messageToReturn = new OrderStepUpdated(message.OrderId,message.RequestedBy);
+    await publisher.PublishAsync("OrderStepUpdated", messageToReturn, ct);
   }
 }

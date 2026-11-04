@@ -1,11 +1,12 @@
 using Azure.Messaging.ServiceBus;
-using Contracts.ServiceBusContracts;
 using DatabaseRepositories;
 using DatabaseRepositories.Data;
-using MessagePublishers;
+using Messaging;
+using Messaging.Contracts;
 using Messaging.ServiceBusUtils;
 using Microsoft.EntityFrameworkCore;
 using PortalWebApi;
+using PortalWebApi.BackgroundServices;
 using Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -25,9 +26,11 @@ builder.Services.AddSingleton(sp =>
 builder.Services.Configure<ServiceBusOptions>(
   builder.Configuration.GetSection("ServiceBus"));
 
-builder.Services.AddSingleton<IOrderMessagesPublisher, ServiceBusPublisher>();
+builder.Services.AddSingleton<IOrderMessagePublisher, ServiceBusPublisher>();
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<IntegrationService>();
+builder.Services.AddScoped<OrderUpdatedHandler>();
+builder.Services.AddHostedService<OrderUpdatedConsumer>();
 
 
 var app = builder.Build();

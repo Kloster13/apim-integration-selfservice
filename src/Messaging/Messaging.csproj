@@ -10,8 +10,4 @@
       <PackageReference Include="Azure.Messaging.ServiceBus" Version="7.21.0" />
     </ItemGroup>
 
-    <ItemGroup>
-      <Folder Include="ServicBusMessaging\" />
-    </ItemGroup>
-
 </Project>
