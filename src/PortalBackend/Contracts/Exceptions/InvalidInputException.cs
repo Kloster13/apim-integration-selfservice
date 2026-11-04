@@ -1,3 +1,3 @@
-﻿namespace RepositoryContracts.Exceptions;
+﻿namespace Contracts.Exceptions;
 
 public class InvalidInputException(string message) : Exception(message);

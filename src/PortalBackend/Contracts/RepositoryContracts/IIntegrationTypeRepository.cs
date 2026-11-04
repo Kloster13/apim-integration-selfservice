@@ -1,6 +1,6 @@
 using Entities;
 
-namespace RepositoryContracts;
+namespace Contracts.RepositoryContracts;
 
 public interface IIntegrationTypeRepository
 {

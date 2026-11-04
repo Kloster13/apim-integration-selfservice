@@ -3,7 +3,8 @@ using Entities;
 using Entities.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using RepositoryContracts;
+using Contracts;
+using Contracts.RepositoryContracts;
 
 namespace DatabaseRepositories.Data;
 

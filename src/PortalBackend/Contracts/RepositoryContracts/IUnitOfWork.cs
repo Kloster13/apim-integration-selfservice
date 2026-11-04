@@ -1,4 +1,4 @@
-﻿namespace RepositoryContracts;
+﻿namespace Contracts.RepositoryContracts;
 
 public interface IUnitOfWork
 {

@@ -1,4 +1,4 @@
-﻿using RepositoryContracts.Exceptions;
+﻿using Contracts.Exceptions;
 using Services;
 
 namespace PortalWebApi;

@@ -1,4 +1,5 @@
-using RepositoryContracts;
+using Contracts;
+using Contracts.RepositoryContracts;
 
 namespace DatabaseRepositories.RepositoryImplementations;
 

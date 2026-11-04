@@ -1,4 +1,4 @@
-
+﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{EA8C2595-9C0E-46A6-B13C-0AF2BC147F7B}"
 EndProject
@@ -10,9 +10,17 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Services", "src\PortalBacke
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Entities", "src\PortalBackend\Entities\Entities.csproj", "{F1C0832D-0D6C-43B1-BA99-23075597F4C6}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RepositoryContracts", "src\PortalBackend\RepositoryContracts\RepositoryContracts.csproj", "{0DDA6FEC-5825-4679-9A2A-58FCA54E0D3A}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Contracts", "src\PortalBackend\Contracts\Contracts.csproj", "{0DDA6FEC-5825-4679-9A2A-58FCA54E0D3A}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DatabaseRepositories", "src\PortalBackend\DatabaseRepositories\DatabaseRepositories.csproj", "{34871661-8E5B-49E0-B358-F6C79AE2F3EA}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "apim-service", "apim-service", "{D6C5775C-A0D1-4B9B-9C16-535E5CD220BA}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "apim-service", "src\apim-service\apim-service\apim-service.csproj", "{CEB38CA7-4097-49E9-8EE5-AE9597804539}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Messaging", "src\Messaging\Messaging.csproj", "{B1F5DB1A-E669-4075-8C3F-A69FF3AF457D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MessagePublishers", "src\PortalBackend\MessagePublishers\MessagePublishers.csproj", "{1EF3CE6C-4BC5-46CB-B321-CF814CF5B92B}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -26,6 +34,10 @@ Global
 		{F1C0832D-0D6C-43B1-BA99-23075597F4C6} = {9A3CE5EE-DDF8-42B8-B41F-966352589161}
 		{0DDA6FEC-5825-4679-9A2A-58FCA54E0D3A} = {9A3CE5EE-DDF8-42B8-B41F-966352589161}
 		{34871661-8E5B-49E0-B358-F6C79AE2F3EA} = {9A3CE5EE-DDF8-42B8-B41F-966352589161}
+		{D6C5775C-A0D1-4B9B-9C16-535E5CD220BA} = {EA8C2595-9C0E-46A6-B13C-0AF2BC147F7B}
+		{CEB38CA7-4097-49E9-8EE5-AE9597804539} = {D6C5775C-A0D1-4B9B-9C16-535E5CD220BA}
+		{B1F5DB1A-E669-4075-8C3F-A69FF3AF457D} = {EA8C2595-9C0E-46A6-B13C-0AF2BC147F7B}
+		{1EF3CE6C-4BC5-46CB-B321-CF814CF5B92B} = {9A3CE5EE-DDF8-42B8-B41F-966352589161}
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
 		{74E70DF2-DBAD-4A98-AF0C-999E1DFE2688}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
@@ -48,5 +60,17 @@ Global
 		{34871661-8E5B-49E0-B358-F6C79AE2F3EA}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{34871661-8E5B-49E0-B358-F6C79AE2F3EA}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{34871661-8E5B-49E0-B358-F6C79AE2F3EA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CEB38CA7-4097-49E9-8EE5-AE9597804539}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CEB38CA7-4097-49E9-8EE5-AE9597804539}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CEB38CA7-4097-49E9-8EE5-AE9597804539}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CEB38CA7-4097-49E9-8EE5-AE9597804539}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B1F5DB1A-E669-4075-8C3F-A69FF3AF457D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B1F5DB1A-E669-4075-8C3F-A69FF3AF457D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B1F5DB1A-E669-4075-8C3F-A69FF3AF457D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B1F5DB1A-E669-4075-8C3F-A69FF3AF457D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1EF3CE6C-4BC5-46CB-B321-CF814CF5B92B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1EF3CE6C-4BC5-46CB-B321-CF814CF5B92B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1EF3CE6C-4BC5-46CB-B321-CF814CF5B92B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1EF3CE6C-4BC5-46CB-B321-CF814CF5B92B}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

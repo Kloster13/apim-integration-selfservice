@@ -1,7 +1,8 @@
 ﻿using Entities;
 using Entities.Enums;
-using RepositoryContracts;
-using RepositoryContracts.Exceptions;
+using Contracts;
+using Contracts.Exceptions;
+using Contracts.RepositoryContracts;
 using Services.Dtos;
 
 namespace Services;
