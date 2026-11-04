@@ -18,6 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Services\Services.csproj" />
     <ProjectReference Include="..\DatabaseRepositories\DatabaseRepositories.csproj" />
+    <ProjectReference Include="..\MessagePublishers\MessagePublishers.csproj" />
   </ItemGroup>
 
 </Project>

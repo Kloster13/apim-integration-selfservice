@@ -1,3 +1,3 @@
 ﻿namespace Messaging;
 
-public record OrderCreatedMessage(string Message);
+public record OrderCreatedMessage(Guid OrderId, string RequestedBy, string Message);

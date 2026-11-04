@@ -1,13 +1,14 @@
 ﻿using Entities;
 using Entities.Enums;
-using Contracts;
 using Contracts.Exceptions;
 using Contracts.RepositoryContracts;
+using Contracts.ServiceBusContracts;
+using Messaging;
 using Services.Dtos;
 
 namespace Services;
 
-public class OrderService(IOrderRepository orderRepo, IIntegrationTypeRepository integrationRepo, IUnitOfWork uow)
+public class OrderService(IOrderRepository orderRepo, IIntegrationTypeRepository integrationRepo, IUnitOfWork uow, IOrderMessagesPublisher messagesPublisher)
 {
   public async Task<OrderConfirmationResponse> CreateOrder(QuestionsWithAnswersRequest request, CancellationToken ct = default)
   {
@@ -26,9 +27,10 @@ public class OrderService(IOrderRepository orderRepo, IIntegrationTypeRepository
       Status = OrderStatus.Received,
       Answers = path.Answers
     };
-
+    
     await orderRepo.CreateOrder(toCreate, ct);
     await uow.SaveChangesAsync(ct);
+    await messagesPublisher.PublishOrderCreatedAsync(new OrderCreatedMessage(toCreate.Id,toCreate.RequestedBy,type.Name),CancellationToken.None);
 
     return new OrderConfirmationResponse();
   }

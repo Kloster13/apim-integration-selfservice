@@ -1,5 +1,8 @@
+using Azure.Messaging.ServiceBus;
+using Contracts.ServiceBusContracts;
 using DatabaseRepositories;
 using DatabaseRepositories.Data;
+using MessagePublishers;
 using Microsoft.EntityFrameworkCore;
 using PortalWebApi;
 using Services;
@@ -12,6 +15,13 @@ builder.Services.AddOpenApi();
 builder.Services.AddDatabase(builder.Configuration.GetConnectionString("Default")
     ?? throw new InvalidOperationException("Connection string 'Default' is missing."));
 
+builder.Services.AddSingleton(sp =>
+{
+  var config = sp.GetRequiredService<IConfiguration>();
+  return new ServiceBusClient(config["ServiceBus:ConnectionString"]);
+});
+
+builder.Services.AddSingleton<IOrderMessagesPublisher, ServiceBusPublisher>();
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<IntegrationService>();
 
