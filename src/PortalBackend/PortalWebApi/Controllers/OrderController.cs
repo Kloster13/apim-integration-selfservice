@@ -1,5 +1,7 @@
 ﻿using Azure.Messaging.ServiceBus;
+using Messaging.ServiceBusUtils;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using Services;
 using Services.Dtos;
 
@@ -18,16 +20,17 @@ public class OrderController(OrderService orderService) : ControllerBase
   }
 
   [HttpGet]
-  public async Task<IResult> PeekServiceBus()
+  public async Task<IResult> PeekServiceBus(IOptions<ServiceBusOptions> options)
   {
     await using var client =
       new ServiceBusClient(
-        "Endpoint=sb://localhost;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;");
-    var receiver = client.CreateReceiver("order-created", "order-processor");
+        options.Value.ConnectionString);
+    var receiver = client.CreateReceiver(options.Value.Topics["OrderCreated"].Name,
+      options.Value.Topics["OrderCreated"].Subscription);
 
     var messages = await receiver.PeekMessagesAsync(maxMessages: 10);
     foreach (var m in messages)
-      Console.WriteLine($"your mother is a nice lady| {m.Subject} | {m.Body}");
+      Console.WriteLine($"Hello there | {m.Subject} | {m.Body}");
     return Results.Ok();
   }
 }

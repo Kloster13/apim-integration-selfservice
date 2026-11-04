@@ -3,7 +3,7 @@ using Entities.Enums;
 using Contracts.Exceptions;
 using Contracts.RepositoryContracts;
 using Contracts.ServiceBusContracts;
-using Messaging;
+using Messaging.Dtos;
 using Services.Dtos;
 
 namespace Services;
@@ -30,6 +30,7 @@ public class OrderService(IOrderRepository orderRepo, IIntegrationTypeRepository
     
     await orderRepo.CreateOrder(toCreate, ct);
     await uow.SaveChangesAsync(ct);
+    
     await messagesPublisher.PublishOrderCreatedAsync(new OrderCreatedMessage(toCreate.Id,toCreate.RequestedBy,type.Name),CancellationToken.None);
 
     return new OrderConfirmationResponse();

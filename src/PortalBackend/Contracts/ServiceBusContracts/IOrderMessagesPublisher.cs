@@ -1,4 +1,4 @@
-﻿using Messaging;
+﻿using Messaging.Dtos;
 
 namespace Contracts.ServiceBusContracts;
 

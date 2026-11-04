@@ -3,6 +3,7 @@ using Contracts.ServiceBusContracts;
 using DatabaseRepositories;
 using DatabaseRepositories.Data;
 using MessagePublishers;
+using Messaging.ServiceBusUtils;
 using Microsoft.EntityFrameworkCore;
 using PortalWebApi;
 using Services;
@@ -20,6 +21,9 @@ builder.Services.AddSingleton(sp =>
   var config = sp.GetRequiredService<IConfiguration>();
   return new ServiceBusClient(config["ServiceBus:ConnectionString"]);
 });
+
+builder.Services.Configure<ServiceBusOptions>(
+  builder.Configuration.GetSection("ServiceBus"));
 
 builder.Services.AddSingleton<IOrderMessagesPublisher, ServiceBusPublisher>();
 builder.Services.AddScoped<OrderService>();

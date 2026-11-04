@@ -16,7 +16,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DatabaseRepositories", "src
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "apim-service", "apim-service", "{D6C5775C-A0D1-4B9B-9C16-535E5CD220BA}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "apim-service", "src\apim-service\apim-service\apim-service.csproj", "{CEB38CA7-4097-49E9-8EE5-AE9597804539}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "apim-service-worker", "src\apim-service\apim-service-worker\apim-service-worker.csproj", "{CEB38CA7-4097-49E9-8EE5-AE9597804539}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Messaging", "src\Messaging\Messaging.csproj", "{B1F5DB1A-E669-4075-8C3F-A69FF3AF457D}"
 EndProject
