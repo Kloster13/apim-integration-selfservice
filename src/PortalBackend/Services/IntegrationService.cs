@@ -8,39 +8,32 @@ using Services.Dtos;
 namespace Services;
 
 public class IntegrationService(
-  IIntegrationTypeRepository integrationTypeRepository,
+  IIntegrationTypeRepository integrationRepo,
   IQuestionRepository questionRepository)
 {
   public async Task<IntegrationTypeDto?> GetFirstQuestion(Guid integrationId, CancellationToken ct = default)
   {
-    var type = await integrationTypeRepository.GetWithStartQuestionAsync(integrationId, ct);
+    var type = await integrationRepo.GetWithStartQuestionAsync(integrationId, ct);
     return type is null ? throw new NotFoundException("Integration not found") : FlowMapping.ToDto(type);
   }
 
   public async Task<IReadOnlyList<IntegrationType>> GetAllIntegrations(CancellationToken ct = default)
   {
-    return await integrationTypeRepository.GetAllAsync(ct);
+    return await integrationRepo.GetAllAsync(ct);
   }
 
-  public async Task<QuestionDto?> GetNextQuestion(QuestionsWithAnswersRequest request,
+  public async Task<FlowStateDto> GetNextQuestion(NextQuestionRequest request,
     CancellationToken ct = default)
   {
-    // TODO NOT IMPLEMENTED
-    // VALIDATE
-    var integration = await integrationTypeRepository.GetWithStartQuestionAsync(request.IntegrationId, ct);
+    var type = await integrationRepo.GetByIdWithQuestionsAsync(request.IntegrationId, ct)
+               ?? throw new NotFoundException($"Integration type {request.IntegrationId} not found");
 
-    if (integration is null) 
-      throw new NotFoundException("Integration not for found");
-    foreach (var question in integration.Questions)
-    {
-      var questionAnswer = request.Answers.SingleOrDefault(a => a.QuestionId == question.Id);
-      if (questionAnswer is null)
-      {
-        var questionToReturn = questionRepository.GetByIdAsync(question.Id, ct).Result;
-        return questionToReturn is null ? throw new NotFoundException("No new questions found") : FlowMapping.ToDto(question);
-      }
-    }
-    return null;
+    var path = AnswerValidator.Walk(type, request.Answers);
+
+    return new FlowStateDto(
+      path.Next is null ? null : FlowMapping.ToDto(path.Next),
+      path.ValidatedAnswers,
+      path.Next is null);
   }
   
 }

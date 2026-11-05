@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Services;
+using Services.Dtos;
 
 namespace PortalWebApi.Controllers;
 [ApiController]
@@ -12,6 +13,14 @@ public class IntegrationController(IntegrationService integrationService) : Cont
     var toReturn = await integrationService.GetFirstQuestion(integrationId,ct);
     if (toReturn is null)
       return NotFound();
+    return Ok(toReturn);
+  }
+
+  [HttpPost("next")]
+  public async Task<IActionResult> GetNextQuestion([FromBody] NextQuestionRequest request,
+    CancellationToken ct = default)
+  {
+    var toReturn = await integrationService.GetNextQuestion(request, ct);
     return Ok(toReturn);
   }
 

@@ -32,7 +32,7 @@ public static class DatabaseSeeder
     {
       Id = Guid.NewGuid(),
       QuestionOrder = 3,
-      Text = "How is your relationship with your mother?",
+      Text = "How are you today?",
       QuestionType = QuestionType.TextInput,
       IsRequired = false
     };

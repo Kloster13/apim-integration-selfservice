@@ -8,13 +8,20 @@ public record IntegrationTypeDto(
 
 public record QuestionDto(
   Guid Id, int Order, string Text, QuestionType QuestionType, bool IsRequired, bool IsStart,
-  IReadOnlyList<AnswerOptionDto> Options, IReadOnlyList<TransitionDto> Transitions);
+  IReadOnlyList<AnswerOptionDto> Options);
 
 public record AnswerOptionDto(Guid Id, string Label, string Value);
 
 public record TransitionDto(Guid? WhenOptionId, Guid? ToQuestionId);
 
-// From Client
-public record QuestionsWithAnswersRequest(Guid IntegrationId,string RequestedBy, IReadOnlyList<QuestionAnswerDto> Answers);
-public record QuestionAnswerDto(Guid QuestionId, Guid? AnswerId, string? AnswerValue);
+public record FlowStateDto(
+  QuestionDto? NextQuestion,
+  IReadOnlyList<QuestionAnswerDto> Answers,
+  bool IsComplete);
 
+// From Client
+public record NextQuestionRequest(Guid IntegrationId,string RequestedBy, IReadOnlyList<QuestionAnswerDto> Answers);
+
+public record CreateOrderRequest(Guid IntegrationId,string RequestedBy, IReadOnlyList<QuestionAnswerDto> Answers);
+
+public record QuestionAnswerDto(Guid QuestionId, Guid? AnswerId, string? AnswerValue);

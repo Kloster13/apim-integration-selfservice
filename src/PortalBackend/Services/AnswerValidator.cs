@@ -9,7 +9,7 @@ public sealed class FlowValidationException(string message, Guid? questionId = n
   public Guid? QuestionId { get; } = questionId;
 }
 
-internal sealed record PathResult(List<OrderAnswer> Answers, Question? Next);
+internal sealed record PathResult(List<OrderAnswer> Answers, Question? Next, List<QuestionAnswerDto> ValidatedAnswers);
 
 internal static class AnswerValidator
 {
@@ -28,6 +28,7 @@ internal static class AnswerValidator
       throw new FlowValidationException("Answer refers to a question outside this integration.", unknown);
 
     var result = new List<OrderAnswer>();
+    var validated = new List<QuestionAnswerDto>();
     var visited = new HashSet<Guid>();
     var current = start;
 
@@ -40,13 +41,14 @@ internal static class AnswerValidator
 
       // First unanswered question is where the path stops: it is the next question to send to the client.
       if (given.Count == 0)
-        return CheckOrphans(new PathResult(result, current), answersByQuestion, visited);
+        return CheckOrphans(new PathResult(result, current, validated), answersByQuestion, visited);
 
       result.Add(BuildAnswer(current, given));
+      validated.AddRange(given);
       current = NextQuestion(current, given, questions);
     }
 
-    return CheckOrphans(new PathResult(result, null), answersByQuestion, visited);
+    return CheckOrphans(new PathResult(result, null, validated), answersByQuestion, visited);
   }
 
   private static PathResult CheckOrphans(

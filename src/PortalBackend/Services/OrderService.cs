@@ -10,7 +10,7 @@ namespace Services;
 
 public class OrderService(IOrderRepository orderRepo, IIntegrationTypeRepository integrationRepo, IUnitOfWork uow, IOrderMessagePublisher messagePublisher)
 {
-  public async Task<OrderConfirmationResponse> CreateOrder(QuestionsWithAnswersRequest request, CancellationToken ct = default)
+  public async Task<OrderConfirmationResponse> CreateOrder(CreateOrderRequest request, CancellationToken ct = default)
   {
     var type = await integrationRepo.GetByIdWithQuestionsAsync(request.IntegrationId, ct)
       ?? throw new NotFoundException($"Integration type {request.IntegrationId} not found");

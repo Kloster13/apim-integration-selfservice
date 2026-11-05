@@ -12,7 +12,7 @@ namespace PortalWebApi.Controllers;
 public class OrderController(OrderService orderService) : ControllerBase
 {
   [HttpPost]
-  public async Task<IActionResult> CreteNewOrder([FromBody] QuestionsWithAnswersRequest request,
+  public async Task<IActionResult> CreteNewOrder([FromBody] CreateOrderRequest request,
     CancellationToken ct)
   {
     var toReturn = await orderService.CreateOrder(request, ct);

@@ -19,7 +19,7 @@ public class ExceptionHandlingMiddleware(RequestDelegate next)
     catch (FlowValidationException e)
     {
       context.Response.StatusCode = 400;
-      await context.Response.WriteAsJsonAsync(new { error = e.Message });
+      await context.Response.WriteAsJsonAsync(new { error = e.Message, questionId = e.QuestionId });
     }
     catch (NotFoundException e)
     {
