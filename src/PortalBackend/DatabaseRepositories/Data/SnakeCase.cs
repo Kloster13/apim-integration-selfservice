@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace DatabaseRepositories;
+namespace DatabaseRepositories.Data;
 
 internal static class SnakeCase
 {

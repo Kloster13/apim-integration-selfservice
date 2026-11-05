@@ -1,5 +1,6 @@
 using Contracts;
 using Contracts.RepositoryContracts;
+using DatabaseRepositories.Data;
 
 namespace DatabaseRepositories.RepositoryImplementations;
 

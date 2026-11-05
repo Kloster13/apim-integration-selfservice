@@ -2,7 +2,7 @@
 using Entities.Enums;
 using Microsoft.EntityFrameworkCore;
 
-namespace DatabaseRepositories;
+namespace DatabaseRepositories.Data;
 
 public static class DatabaseSeeder
 {

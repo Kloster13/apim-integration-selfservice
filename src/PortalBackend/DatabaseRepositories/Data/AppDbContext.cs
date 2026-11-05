@@ -2,7 +2,7 @@ using Entities;
 using Entities.Enums;
 using Microsoft.EntityFrameworkCore;
 
-namespace DatabaseRepositories;
+namespace DatabaseRepositories.Data;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {

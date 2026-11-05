@@ -2,6 +2,7 @@ using Entities;
 using Microsoft.EntityFrameworkCore;
 using Contracts;
 using Contracts.RepositoryContracts;
+using DatabaseRepositories.Data;
 
 namespace DatabaseRepositories.RepositoryImplementations;
 

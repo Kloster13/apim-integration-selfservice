@@ -1,6 +1,6 @@
 using Npgsql;
 
-namespace DatabaseRepositories;
+namespace DatabaseRepositories.Data;
 
 /// <summary>Maps C# enum values to the labels used in the EER diagram, e.g. InProgress -> IN_PROGRESS.</summary>
 internal sealed class UpperSnakeCaseNameTranslator : INpgsqlNameTranslator

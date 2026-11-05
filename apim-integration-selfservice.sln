@@ -20,6 +20,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Messaging", "src\Messaging\
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PortalWebApi", "src\PortalBackend\PortalWebApi\PortalWebApi.csproj", "{4F4F76EC-2A68-4254-AEBA-C19369FD1817}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "notification-service", "notification-service", "{3134BD92-BB90-4489-8494-61D02576B9A2}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "notification-service-worker", "src\notification-service\notification-service-worker\notification-service-worker.csproj", "{8B203799-6156-4785-BD04-2D7864868183}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -114,6 +118,18 @@ Global
 		{4F4F76EC-2A68-4254-AEBA-C19369FD1817}.Release|x64.Build.0 = Release|Any CPU
 		{4F4F76EC-2A68-4254-AEBA-C19369FD1817}.Release|x86.ActiveCfg = Release|Any CPU
 		{4F4F76EC-2A68-4254-AEBA-C19369FD1817}.Release|x86.Build.0 = Release|Any CPU
+		{8B203799-6156-4785-BD04-2D7864868183}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8B203799-6156-4785-BD04-2D7864868183}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8B203799-6156-4785-BD04-2D7864868183}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{8B203799-6156-4785-BD04-2D7864868183}.Debug|x64.Build.0 = Debug|Any CPU
+		{8B203799-6156-4785-BD04-2D7864868183}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{8B203799-6156-4785-BD04-2D7864868183}.Debug|x86.Build.0 = Debug|Any CPU
+		{8B203799-6156-4785-BD04-2D7864868183}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8B203799-6156-4785-BD04-2D7864868183}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8B203799-6156-4785-BD04-2D7864868183}.Release|x64.ActiveCfg = Release|Any CPU
+		{8B203799-6156-4785-BD04-2D7864868183}.Release|x64.Build.0 = Release|Any CPU
+		{8B203799-6156-4785-BD04-2D7864868183}.Release|x86.ActiveCfg = Release|Any CPU
+		{8B203799-6156-4785-BD04-2D7864868183}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -128,5 +144,7 @@ Global
 		{CEB38CA7-4097-49E9-8EE5-AE9597804539} = {D6C5775C-A0D1-4B9B-9C16-535E5CD220BA}
 		{B1F5DB1A-E669-4075-8C3F-A69FF3AF457D} = {EA8C2595-9C0E-46A6-B13C-0AF2BC147F7B}
 		{4F4F76EC-2A68-4254-AEBA-C19369FD1817} = {9A3CE5EE-DDF8-42B8-B41F-966352589161}
+		{3134BD92-BB90-4489-8494-61D02576B9A2} = {EA8C2595-9C0E-46A6-B13C-0AF2BC147F7B}
+		{8B203799-6156-4785-BD04-2D7864868183} = {3134BD92-BB90-4489-8494-61D02576B9A2}
 	EndGlobalSection
 EndGlobal

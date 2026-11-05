@@ -1,13 +1,10 @@
 using DatabaseRepositories.RepositoryImplementations;
-using Entities;
 using Entities.Enums;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Contracts;
+using Microsoft.Extensions.DependencyInjection; 
 using Contracts.RepositoryContracts;
 
 namespace DatabaseRepositories.Data;
-
 public static class DependencyInjection
 {
     public static IServiceCollection AddDatabase(this IServiceCollection services, string connectionString)
