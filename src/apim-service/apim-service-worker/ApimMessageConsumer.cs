@@ -34,7 +34,8 @@ public class ApimMessageConsumer(
 
   private async Task HandleMessageAsync(ProcessMessageEventArgs args)
   {
-    var messageType = args.Message.ApplicationProperties[ServiceBusPublisher.MessageProperties.EventType] as string;
+    args.Message.ApplicationProperties.TryGetValue(ServiceBusPublisher.MessageProperties.EventType, out var rawType);
+    var messageType = rawType as string;
 
     using var scope = scopeFactory.CreateScope();
     var handler = scope.ServiceProvider.GetRequiredService<SubscriptionHandler>();
@@ -42,14 +43,22 @@ public class ApimMessageConsumer(
     switch (messageType)
     {
       case ServiceBusPublisher.EventTypes.CreateSubscription:
-        await handler.HandleCreateSubscriptionAsync(args.Message.Body.ToObjectFromJson<CreateSubscriptionMessage>(),
-          args.CancellationToken);
+        var message = args.Message.Body.ToObjectFromJson<CreateSubscriptionMessage>();
+        if (message is null)
+        {
+          await args.DeadLetterMessageAsync(args.Message, "InvalidPayload", "Body is not a CreateSubscriptionMessage",
+            args.CancellationToken);
+          return;
+        }
+
+        await handler.HandleCreateSubscriptionAsync(message, args.CancellationToken);
         break;
       default:
+        // The message is already settled by the dead-letter call, so it must not be completed as well.
         await args.DeadLetterMessageAsync(args.Message, "UnknownEventType", messageType, args.CancellationToken);
-        break;
+        return;
     }
-    
+
     await args.CompleteMessageAsync(args.Message);
   }
 

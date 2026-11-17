@@ -11,25 +11,27 @@ public class SubscriptionHandler(IOrderMessagePublisher publisher)
 {
   private const string ServiceName = "apim-service";
 
-  public async Task HandleCreateSubscriptionAsync(CreateSubscriptionMessage? message, CancellationToken ct)
+  public async Task HandleCreateSubscriptionAsync(CreateSubscriptionMessage message, CancellationToken ct)
   {
+    ApimStepResult result;
     try
     {
-      if (message is null)
-        throw new BusinessException("Message is null");
-
-      ApimStepResult result = CreateSubscriptionAsync(message);
-      await publisher.PublishAsync(ServiceBusPublisher.EventTypes.StepCompleted,
-        new OrderStepUpdated(message.OrderId, message.RequestedBy, ServiceName, Succeeded: true,
-          Result: JsonSerializer.Serialize(result)),
-        ct: ct);
+      result = CreateSubscriptionAsync(message);
     }
-    catch (Exception e)
+    catch (BusinessException e)
     {
+      // A final failure that a retry cannot fix: report it. Other exceptions (transient) bubble up,
+      // so the consumer abandons the message and Service Bus delivers it again.
       await publisher.PublishAsync(ServiceBusPublisher.EventTypes.StepFailed,
         new OrderStepUpdated(message.OrderId, message.RequestedBy, ServiceName, Succeeded: false,
           ErrorMessage: e.Message), ct: ct);
+      return;
     }
+
+    await publisher.PublishAsync(ServiceBusPublisher.EventTypes.StepCompleted,
+      new OrderStepUpdated(message.OrderId, message.RequestedBy, ServiceName, Succeeded: true,
+        Result: JsonSerializer.Serialize(result)),
+      ct: ct);
   }
 
   private ApimStepResult CreateSubscriptionAsync(CreateSubscriptionMessage message)

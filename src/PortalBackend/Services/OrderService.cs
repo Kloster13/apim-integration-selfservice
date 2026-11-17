@@ -174,7 +174,8 @@ public class OrderService(
   private void Add3PLOrderSteps(Order order)
   {
     order.Steps.Add(CreateOrderStep("apim-service", order, 1));
-    order.Steps.Add(CreateOrderStep("entra-id-service", order, 2));
-    order.Steps.Add(CreateOrderStep("key-vault-service", order, 3));
+    // TODO Activate when implemented
+    // order.Steps.Add(CreateOrderStep("entra-id-service", order, 2));
+    // order.Steps.Add(CreateOrderStep("key-vault-service", order, 3));
   }
 }
