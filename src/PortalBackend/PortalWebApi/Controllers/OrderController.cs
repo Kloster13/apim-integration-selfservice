@@ -15,7 +15,7 @@ public class OrderController(OrderService orderService) : ControllerBase
   public async Task<IActionResult> CreteNewOrder([FromBody] CreateOrderRequest request,
     CancellationToken ct)
   {
-    var toReturn = await orderService.CreateOrder(request, ct);
+    var toReturn = await orderService.CreateOrderAsync(request, ct);
     return Ok(toReturn);
   }
 

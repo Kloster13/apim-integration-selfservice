@@ -1,3 +1,3 @@
 ﻿namespace Services.Dtos;
 
-public record OrderConfirmationResponse();
+public record OrderConfirmationResponse(Guid OrderId);

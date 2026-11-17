@@ -11,7 +11,7 @@ internal sealed class OrderStepConfiguration : IEntityTypeConfiguration<OrderSte
         builder.ToTable("order_step");
         builder.HasKey(x => x.Id);
         builder.Property(x => x.ServiceName).HasMaxLength(100);
-        builder.Property(x => x.Result).HasColumnType("text");
+        builder.Property(x => x.Result).HasColumnType("jsonb");
         builder.Property(x => x.ErrorMessage).HasColumnType("text");
 
         builder.HasOne(x => x.Order)

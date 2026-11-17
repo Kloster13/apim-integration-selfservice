@@ -7,6 +7,9 @@ public class OrderStep
     public Guid Id { get; set; }
     public Guid OrderId { get; set; }
     public required string ServiceName { get; set; }
+
+    /// <summary>Position in the execution order.</summary>
+    public int StepOrder { get; set; }
     public StepStatus Status { get; set; }
 
     /// <summary>JSONB payload.</summary>

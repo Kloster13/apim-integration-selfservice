@@ -17,7 +17,10 @@ public class OrderRepository(AppDbContext context) : IOrderRepository
   public async Task<IReadOnlyList<Order>> GetAllAsync(CancellationToken ct = default) =>
     await context.Orders.AsNoTracking().ToListAsync(ct);
 
-  public Task<Order> CreateOrder(Order order, CancellationToken ct)
+  public Task<Order?> GetTrackedWithStepsAsync(Guid id, CancellationToken ct = default) =>
+    context.Orders.Include(x => x.IntegrationType).Include(x => x.Steps).FirstOrDefaultAsync(x => x.Id == id, ct);
+
+  public Task<Order> CreateOrderAsync(Order order, CancellationToken ct)
   {
     context.Orders.Add(order);
     return Task.FromResult(order);
