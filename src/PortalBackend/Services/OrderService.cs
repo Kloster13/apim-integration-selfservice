@@ -1,9 +1,14 @@
-﻿using Entities;
+﻿using System.Text.Json;
+using Azure.Messaging.ServiceBus;
+using Entities;
 using Entities.Enums;
 using Contracts.Exceptions;
 using Contracts.RepositoryContracts;
+using Messaging;
 using Messaging.Contracts;
 using Messaging.Dtos;
+using Messaging.Dtos.ServiceBusMessages;
+using Microsoft.Azure.Amqp.Framing;
 using Services.Dtos;
 
 namespace Services;
@@ -31,7 +36,8 @@ public class OrderService(
   IUnitOfWork uow,
   IOrderMessagePublisher messagePublisher)
 {
-  public async Task<OrderConfirmationResponse> CreateOrderAsync(CreateOrderRequest request, CancellationToken ct = default)
+  public async Task<OrderConfirmationResponse> CreateOrderAsync(CreateOrderRequest request,
+    CancellationToken ct = default)
   {
     if (string.IsNullOrWhiteSpace(request.RequestedBy))
       throw new ArgumentException("RequestedBy is required.");
@@ -59,9 +65,10 @@ public class OrderService(
     await orderRepo.CreateOrderAsync(orderToCreate, ct);
     await uow.SaveChangesAsync(ct);
 
-    await messagePublisher.PublishAsync("OrderCreated",
-      new OrderCreatedMessage(orderToCreate.Id, orderToCreate.RequestedBy, type.Name), CancellationToken.None);
-
+    var message = new CreateSubscriptionMessage(orderToCreate.Id, orderToCreate.RequestedBy, type.Name);
+    await messagePublisher.PublishAsync(ServiceBusPublisher.EventTypes.CreateSubscription, message,
+      $"{orderToCreate.Id}-{nameof(message.GetType)}", null, ct);
+    
     await MarkFirstStepDispatchedAsync(orderToCreate.Id, ct);
 
     return new OrderConfirmationResponse(orderToCreate.Id);
@@ -80,7 +87,7 @@ public class OrderService(
     SetOrderStatus(order, status);
     await uow.SaveChangesAsync(ct);
   }
-  
+
   public async Task<StepUpdateResult> ApplyStepUpdateAsync(OrderStepUpdated message, CancellationToken ct = default)
   {
     var order = await orderRepo.GetTrackedWithStepsAsync(message.OrderId, ct)
@@ -126,7 +133,7 @@ public class OrderService(
     await uow.SaveChangesAsync(ct);
     return result;
   }
-  
+
   private async Task MarkFirstStepDispatchedAsync(Guid orderId, CancellationToken ct)
   {
     var order = await orderRepo.GetTrackedWithStepsAsync(orderId, ct);
@@ -141,7 +148,6 @@ public class OrderService(
 
     if (order.Status == OrderStatus.Received)
       order.Status = OrderStatus.InProgress;
-
     await uow.SaveChangesAsync(ct);
   }
 

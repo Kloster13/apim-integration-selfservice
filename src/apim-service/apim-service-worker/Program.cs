@@ -10,8 +10,8 @@ builder.Services.AddSingleton(_ =>
   new ServiceBusClient(builder.Configuration["ServiceBus:ConnectionString"]));
 
 builder.Services.AddSingleton<IOrderMessagePublisher, ServiceBusPublisher>();
-builder.Services.AddScoped<OrderProcessingHandler>();
-builder.Services.AddHostedService<OrderCreatedConsumer>();
+builder.Services.AddScoped<SubscriptionHandler>();
+builder.Services.AddHostedService<ApimMessageConsumer>();
 
 builder.Services.Configure<ServiceBusOptions>(
   builder.Configuration.GetSection("ServiceBus"));

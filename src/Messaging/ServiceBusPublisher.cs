@@ -8,19 +8,59 @@ using Dtos;
 using ServiceBusUtils;
 using Microsoft.Extensions.Options;
 
-public class ServiceBusPublisher(ServiceBusClient client, IOptions<ServiceBusOptions> options):IOrderMessagePublisher
+public class ServiceBusPublisher : IOrderMessagePublisher
 {
-  private readonly ConcurrentDictionary<string, ServiceBusSender> senders = new();
-  
-  public async Task PublishAsync<T>(string topicKey, T message, CancellationToken ct)
+  public static class MessageProperties
   {
-    var sender = senders.GetOrAdd(topicKey, key => client.CreateSender(options.Value.Topics[topicKey].Name));
-    var sbMessage = new ServiceBusMessage(BinaryData.FromObjectAsJson(message))
+    public const string EventType = "EventType";
+    public const string OrderId = "OrderId";
+    public const string StepType = "StepType";
+  }
+
+  public static class EventTypes
+  {
+    public const string OrderCompleted = "OrderCompleted";
+    public const string OrderFailed = "OrderFailed";
+    public const string StepCompleted = "StepCompleted";
+    public const string StepFailed = "StepFailed";
+    public const string CreateSubscription = "CreateSubscription";
+  }
+
+  private readonly ServiceBusSender sender;
+
+  public ServiceBusPublisher(ServiceBusClient client, IOptions<ServiceBusOptions> options)
+  {
+    sender = client.CreateSender(options.Value.Topics["sbt-selfservice"].Name);
+  }
+
+  public async Task PublishAsync<T>(
+    string eventType,
+    T payload,
+    string? messageId = null,
+    IDictionary<string, object>? extraProperties = null,
+    CancellationToken ct = default)
+  {
+    ArgumentException.ThrowIfNullOrWhiteSpace(eventType);
+
+    var message = new ServiceBusMessage(BinaryData.FromObjectAsJson(payload))
     {
       ContentType = "application/json",
-      Subject = typeof(T).Name 
+      MessageId = messageId ?? Guid.NewGuid().ToString(),
+      ApplicationProperties =
+      {
+        [MessageProperties.EventType] = eventType
+      }
     };
 
-    await sender.SendMessageAsync(sbMessage, ct);
+    if (extraProperties is not null)
+    {
+      foreach (var (key, value) in extraProperties)
+      {
+        if (value is not null)
+          message.ApplicationProperties[key] = value;
+      }
+    }
+
+    await sender.SendMessageAsync(message, ct);
   }
 }

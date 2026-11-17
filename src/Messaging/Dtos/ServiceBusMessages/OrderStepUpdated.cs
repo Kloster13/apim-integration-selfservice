@@ -1,4 +1,4 @@
-﻿namespace Messaging.Dtos;
+﻿namespace Messaging.Dtos.ServiceBusMessages;
 
 /// <summary>Sent by a worker when its step is done. <see cref="ServiceName"/> identifies the step on the order.</summary>
 public record OrderStepUpdated(

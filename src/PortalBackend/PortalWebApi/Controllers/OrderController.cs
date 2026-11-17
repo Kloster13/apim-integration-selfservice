@@ -25,8 +25,8 @@ public class OrderController(OrderService orderService) : ControllerBase
     await using var client =
       new ServiceBusClient(
         options.Value.ConnectionString);
-    var receiver = client.CreateReceiver(options.Value.Topics["OrderCreated"].Name,
-      options.Value.Topics["OrderCreated"].Subscription);
+    var receiver = client.CreateReceiver(options.Value.Topics["sbt-selfservice"].Name,
+      options.Value.Topics["sbt-selfservice"].Subscriptions["apim-service"]);
 
     var messages = await receiver.PeekMessagesAsync(maxMessages: 10);
     foreach (var m in messages)

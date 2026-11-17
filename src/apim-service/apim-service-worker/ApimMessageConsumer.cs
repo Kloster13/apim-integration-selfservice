@@ -1,23 +1,25 @@
 ﻿using Azure.Messaging.ServiceBus;
+using Messaging;
 using Messaging.Dtos;
+using Messaging.Dtos.ServiceBusMessages;
 using Messaging.ServiceBusUtils;
 using Microsoft.Extensions.Options;
 
 namespace apim_service;
 
-public class OrderCreatedConsumer(
+public class ApimMessageConsumer(
   ServiceBusClient client,
   IOptions<ServiceBusOptions> options,
   IServiceScopeFactory scopeFactory,
-  ILogger<OrderCreatedConsumer> logger) : BackgroundService
+  ILogger<ApimMessageConsumer> logger) : BackgroundService
 {
   private ServiceBusProcessor? processor;
 
   protected override async Task ExecuteAsync(CancellationToken ct)
   {
     processor = client.CreateProcessor(
-      options.Value.Topics["OrderCreated"].Name,
-      options.Value.Topics["OrderCreated"].Subscription,
+      options.Value.Topics["sbt-selfservice"].Name,
+      options.Value.Topics["sbt-selfservice"].Subscriptions["apim-service"],
       new ServiceBusProcessorOptions
       {
         AutoCompleteMessages = false,
@@ -32,13 +34,22 @@ public class OrderCreatedConsumer(
 
   private async Task HandleMessageAsync(ProcessMessageEventArgs args)
   {
-    var message = args.Message.Body.ToObjectFromJson<OrderCreatedMessage>();
+    var messageType = args.Message.ApplicationProperties[ServiceBusPublisher.MessageProperties.EventType] as string;
 
     using var scope = scopeFactory.CreateScope();
-    var handler = scope.ServiceProvider.GetRequiredService<OrderProcessingHandler>();
+    var handler = scope.ServiceProvider.GetRequiredService<SubscriptionHandler>();
 
-    await handler.HandleAsync(message, args.CancellationToken);
-
+    switch (messageType)
+    {
+      case ServiceBusPublisher.EventTypes.CreateSubscription:
+        await handler.HandleCreateSubscriptionAsync(args.Message.Body.ToObjectFromJson<CreateSubscriptionMessage>(),
+          args.CancellationToken);
+        break;
+      default:
+        await args.DeadLetterMessageAsync(args.Message, "UnknownEventType", messageType, args.CancellationToken);
+        break;
+    }
+    
     await args.CompleteMessageAsync(args.Message);
   }
 

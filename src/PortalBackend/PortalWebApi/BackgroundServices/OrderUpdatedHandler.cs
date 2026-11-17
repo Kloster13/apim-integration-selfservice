@@ -1,5 +1,7 @@
-﻿using Messaging.Contracts;
+﻿using Messaging;
+using Messaging.Contracts;
 using Messaging.Dtos;
+using Messaging.Dtos.ServiceBusMessages;
 using Services;
 
 namespace PortalWebApi.BackgroundServices;
@@ -28,8 +30,8 @@ public class OrderUpdatedHandler(IOrderMessagePublisher publisher, OrderService 
           message.OrderId, message.ServiceName, message.ErrorMessage);
         break;
       case StepUpdateOutcome.OrderCompleted:
-        await publisher.PublishAsync("OrderCompleted",
-          new OrderCompletedMessage(message.OrderId, message.RequestedBy, result.IntegrationName), ct);
+        await publisher.PublishAsync(ServiceBusPublisher.EventTypes.OrderCompleted,
+          new OrderCompletedMessage(message.OrderId, message.RequestedBy, result.IntegrationName), ct: ct);
         break;
     }
   }

@@ -1,5 +1,6 @@
 ﻿using Azure.Messaging.ServiceBus;
 using Messaging.Dtos;
+using Messaging.Dtos.ServiceBusMessages;
 using Messaging.ServiceBusUtils;
 using Microsoft.Extensions.Options;
 
@@ -17,8 +18,8 @@ public class OrderCompletedConsumer
   protected override async Task ExecuteAsync(CancellationToken ct)
   {
     processor = client.CreateProcessor(
-      options.Value.Topics["OrderCompleted"].Name,
-      options.Value.Topics["OrderCompleted"].Subscription,
+      options.Value.Topics["sbt-selfservice"].Name,
+      options.Value.Topics["sbt-selfservice"].Subscriptions["notification-service"],
       new ServiceBusProcessorOptions
       {
         AutoCompleteMessages = false,

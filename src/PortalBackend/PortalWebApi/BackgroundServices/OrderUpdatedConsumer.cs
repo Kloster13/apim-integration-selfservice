@@ -1,5 +1,6 @@
 ﻿using Azure.Messaging.ServiceBus;
 using Messaging.Dtos;
+using Messaging.Dtos.ServiceBusMessages;
 using Messaging.ServiceBusUtils;
 using Microsoft.Extensions.Options;
 
@@ -16,8 +17,8 @@ public class OrderUpdatedConsumer(
   protected override async Task ExecuteAsync(CancellationToken ct)
   {
     processor = client.CreateProcessor(
-      options.Value.Topics["OrderStepUpdated"].Name,
-      options.Value.Topics["OrderStepUpdated"].Subscription,
+      options.Value.Topics["sbt-selfservice"].Name,
+      options.Value.Topics["sbt-selfservice"].Subscriptions["portal-service"],
       new ServiceBusProcessorOptions
       {
         AutoCompleteMessages = false,

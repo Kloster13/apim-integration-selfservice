@@ -1,5 +1,6 @@
 ﻿
 using Messaging.Dtos;
+using Messaging.Dtos.ServiceBusMessages;
 
 namespace notification_service_worker;
 

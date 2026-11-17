@@ -5,59 +5,96 @@
         "Name": "sbemulatorns",
         "Topics": [
           {
-            "Name": "order-created",
+            "Name": "sbt-selfservice",
             "Properties": {
               "DefaultMessageTimeToLive": "PT1H",
               "RequiresDuplicateDetection": false
             },
             "Subscriptions": [
               {
-                "Name": "apim-service",
+                "Name": "sbts-apim-service",
                 "Properties": {
                   "DeadLetteringOnMessageExpiration": true,
-                  "DefaultMessageTimeToLive": "PT1H",
-                  "LockDuration": "PT1M",
                   "MaxDeliveryCount": 5,
-                  "RequiresSession": false
-                }
-              }
-            ]
-          },
-          {
-            "Name": "order-step-updated",
-            "Properties": {
-              "DefaultMessageTimeToLive": "PT1H",
-              "RequiresDuplicateDetection": false
-            },
-            "Subscriptions": [
+                  "LockDuration": "PT2M"
+                },
+                "Rules": [
+                  {
+                    "Name": "apim-subscription",
+                    "Properties": {
+                      "FilterType": "Correlation",
+                      "CorrelationFilter": {
+                        "Properties": {
+                          "EventType": "CreateSubscription"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
               {
-                "Name": "portal",
+                "Name": "sbts-portal-service",
                 "Properties": {
                   "DeadLetteringOnMessageExpiration": true,
-                  "DefaultMessageTimeToLive": "PT1H",
-                  "LockDuration": "PT1M",
                   "MaxDeliveryCount": 5,
-                  "RequiresSession": false
-                }
-              }
-            ]
-          },
-          {
-            "Name": "order-completed",
-            "Properties": {
-              "DefaultMessageTimeToLive": "PT1H",
-              "RequiresDuplicateDetection": false
-            },
-            "Subscriptions": [
+                  "LockDuration": "PT2M"
+                },
+                "Rules": [
+                  {
+                    "Name": "step-completed",
+                    "Properties": {
+                      "FilterType": "Correlation",
+                      "CorrelationFilter": {
+                        "Properties": {
+                          "EventType": "StepCompleted"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "Name": "step-failed",
+                    "Properties": {
+                      "FilterType": "Correlation",
+                      "CorrelationFilter": {
+                        "Properties": {
+                          "EventType": "StepFailed"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
               {
-                "Name": "notification-service",
+                "Name": "sbts-notification-service",
                 "Properties": {
                   "DeadLetteringOnMessageExpiration": true,
-                  "DefaultMessageTimeToLive": "PT1H",
-                  "LockDuration": "PT1M",
                   "MaxDeliveryCount": 5,
-                  "RequiresSession": false
-                }
+                  "LockDuration": "PT2M"
+                },
+                "Rules": [
+                  {
+                    "Name": "order-completed",
+                    "Properties": {
+                      "FilterType": "Correlation",
+                      "CorrelationFilter": {
+                        "Properties": {
+                          "EventType": "OrderCompleted"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "Name": "order-failed",
+                    "Properties": {
+                      "FilterType": "Correlation",
+                      "CorrelationFilter": {
+                        "Properties": {
+                          "EventType": "OrderFailed"
+                        }
+                      }
+                    }
+                  }
+                ]
               }
             ]
           }
