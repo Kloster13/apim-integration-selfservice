@@ -17,10 +17,13 @@ public enum StepUpdateOutcome
 {
   /// <summary>The message did not match the current state (duplicate or out of order) and changed nothing.</summary>
   Ignored,
+
   /// <summary>The step succeeded and the next step is now in progress.</summary>
   Advanced,
+
   /// <summary>The last step succeeded and the order is completed.</summary>
   OrderCompleted,
+
   /// <summary>The step failed and the order is failed.</summary>
   OrderFailed
 }
@@ -33,6 +36,8 @@ public class OrderService(
   IUnitOfWork uow,
   IOrderMessagePublisher messagePublisher)
 {
+  private const int MaxPartnerNameLength = 200; // matches the column length
+
   public async Task<OrderConfirmationResponse> CreateOrderAsync(CreateOrderRequest request,
     CancellationToken ct = default)
   {
@@ -46,26 +51,36 @@ public class OrderService(
     if (path.Next is not null)
       throw new FlowValidationException("Flow is not complete.", path.Next.Id);
 
+    if (type.Id != IntegrationTypeIds.ThreePl)
+      throw new NotSupportedException($"No integration found for: {type.Name}");
+
+    // The flow is complete, so the partner-name question is answered (non-empty, trimmed by the validator).
+    var partnerName = path.Answers.Single(a => a.QuestionId == QuestionIds.ThreePlPartnerName).Value;
+    if (partnerName.Length > MaxPartnerNameLength)
+      throw new FlowValidationException($"Partner name can be at most {MaxPartnerNameLength} characters.",
+        QuestionIds.ThreePlPartnerName);
+
     var orderToCreate = new Order
     {
       IntegrationTypeId = request.IntegrationId,
       RequestedBy = request.RequestedBy,
+      PartnerName = partnerName,
       CreatedAt = DateTimeOffset.UtcNow,
       Status = OrderStatus.Received,
       Answers = path.Answers
     };
-    if (type.Id == IntegrationTypeIds.ThreePl)
-      Add3PLOrderSteps(orderToCreate);
-    else
-      throw new NotSupportedException($"No integration found for: {type.Name}");
+    Add3PLOrderSteps(orderToCreate);
 
     await orderRepo.CreateOrderAsync(orderToCreate, ct);
     await uow.SaveChangesAsync(ct);
 
-    var message = new CreateSubscriptionMessage(orderToCreate.Id, orderToCreate.RequestedBy, type.Name);
+    IReadOnlyList<ApimEnvironmentName> names = [ApimEnvironmentName.SB]; // TODO get from frontend
+
+    var message = new CreateSubscriptionMessage(orderToCreate.Id, type.Name, orderToCreate.PartnerName, names,
+      orderToCreate.RequestedBy);
     await messagePublisher.PublishAsync(ServiceBusPublisher.EventTypes.CreateSubscription, message,
       $"{orderToCreate.Id}-{nameof(message.GetType)}", null, ct);
-    
+
     await MarkFirstStepDispatchedAsync(orderToCreate.Id, ct);
 
     return new OrderConfirmationResponse(orderToCreate.Id);

@@ -1,4 +1,7 @@
 using apim_service;
+using apim_service.Clients;
+using Azure.Core;
+using Azure.Identity;
 using Azure.Messaging.ServiceBus;
 using Messaging;
 using Messaging.Contracts;
@@ -13,8 +16,15 @@ builder.Services.AddSingleton<IOrderMessagePublisher, ServiceBusPublisher>();
 builder.Services.AddScoped<SubscriptionHandler>();
 builder.Services.AddHostedService<ApimMessageConsumer>();
 
-builder.Services.Configure<ServiceBusOptions>(
-  builder.Configuration.GetSection("ServiceBus"));
+builder.Services.Configure<ServiceBusOptions>(builder.Configuration.GetSection("ServiceBus"));
+builder.Services.Configure<ApimOptions>(builder.Configuration.GetSection(ApimOptions.SectionName));
+
+builder.Services.AddSingleton<TokenCredential>(new DefaultAzureCredential());
+builder.Services.AddHttpClient<IAzureManagementClient, AzureManagementClient>(client =>
+{
+  client.BaseAddress = new Uri("https://management.azure.com/");
+});
+
 
 var host = builder.Build();
 host.Run();

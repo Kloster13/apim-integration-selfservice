@@ -1,19 +1,20 @@
 <Project Sdk="Microsoft.NET.Sdk.Worker">
 
-    <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
-        <Nullable>enable</Nullable>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <UserSecretsId>dotnet-apim_service-19af8cef-f8fb-4936-a730-dd3882d6f23d</UserSecretsId>
-        <RootNamespace>apim_service</RootNamespace>
-    </PropertyGroup>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>dotnet-apim_service-19af8cef-f8fb-4936-a730-dd3882d6f23d</UserSecretsId>
+    <RootNamespace>apim_service</RootNamespace>
+  </PropertyGroup>
 
-    <ItemGroup>
-        <PackageReference Include="Azure.Messaging.ServiceBus" Version="7.21.0" />
-        <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.8"/>
-    </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Azure.Messaging.ServiceBus" Version="7.21.0" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.8" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.0" />
+  </ItemGroup>
 
-    <ItemGroup>
-      <ProjectReference Include="..\..\Messaging\Messaging.csproj" />
-    </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Messaging\Messaging.csproj" />
+  </ItemGroup>
 </Project>

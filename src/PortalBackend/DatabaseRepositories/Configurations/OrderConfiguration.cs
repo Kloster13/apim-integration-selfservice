@@ -11,6 +11,7 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.ToTable("orders");
         builder.HasKey(x => x.Id);
         builder.Property(x => x.RequestedBy).HasMaxLength(200);
+        builder.Property(x => x.PartnerName).HasMaxLength(200);
 
         builder.HasOne(x => x.IntegrationType)
             .WithMany(x => x.Orders)

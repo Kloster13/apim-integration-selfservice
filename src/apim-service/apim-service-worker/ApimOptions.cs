@@ -1,0 +1,27 @@
+﻿using Messaging.Dtos;
+
+namespace apim_service;
+
+public class ApimOptions
+
+{
+  public const string SectionName = "Apim";
+  public Dictionary<ApimEnvironmentName, ApimEnvironment> Environments { get; set; } = new();
+}
+
+public class ApimEnvironment
+{
+  public string SubscriptionId { get; set; } = "";
+  public string ServiceName { get; set; } = "";
+  public string ResourceGroupName { get; set; } = "";
+  /// <summary>
+  /// APIM product id per integration name (e.g. "3PL"), since product ids can differ between APIM instances.
+  /// Bound from <c>Apim:Environments:{env}:Products:{integration}</c>.
+  /// </summary>
+  public Dictionary<string, string> Products { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+  public bool IsComplete =>
+    !string.IsNullOrWhiteSpace(SubscriptionId)
+    && !string.IsNullOrWhiteSpace(ServiceName)
+    && !string.IsNullOrWhiteSpace(ResourceGroupName);
+}

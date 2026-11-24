@@ -94,6 +94,12 @@ namespace DatabaseRepositories.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("integration_type_id");
 
+                    b.Property<string>("PartnerName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("partner_name");
+
                     b.Property<string>("RequestedBy")
                         .IsRequired()
                         .HasMaxLength(200)

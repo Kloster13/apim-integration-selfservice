@@ -5,10 +5,6 @@
       <ProjectReference Include="..\Entities\Entities.csproj" />
     </ItemGroup>
 
-    <ItemGroup>
-      <Folder Include="ServiceBusContracts\" />
-    </ItemGroup>
-
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>

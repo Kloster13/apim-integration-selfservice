@@ -187,7 +187,7 @@ internal static class SeedIds
 
   // 3PL questions
   /// <summary>Q1: What is the name of your company? (start question)</summary>
-  public static readonly Guid ThreePlQ1 = Guid.Parse("55555555-0000-0000-0000-000000000001");
+  public static readonly Guid ThreePlQ1 = QuestionIds.ThreePlPartnerName;
   /// <summary>Q2: Can your system exchange GS1 messages over REST and use OAuth 2.0?</summary>
   public static readonly Guid ThreePlQ2 = Guid.Parse("55555555-0000-0000-0000-000000000002");
   /// <summary>Q3: Which environments should be set up?</summary>
