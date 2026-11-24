@@ -17,13 +17,10 @@ public enum StepUpdateOutcome
 {
   /// <summary>The message did not match the current state (duplicate or out of order) and changed nothing.</summary>
   Ignored,
-
   /// <summary>The step succeeded and the next step is now in progress.</summary>
   Advanced,
-
   /// <summary>The last step succeeded and the order is completed.</summary>
   OrderCompleted,
-
   /// <summary>The step failed and the order is failed.</summary>
   OrderFailed
 }
@@ -79,15 +76,6 @@ public class OrderService(
     return await orderRepo.GetByIdAsync(orderId, ct);
   }
 
-  public async Task UpdateOrderStatusAsync(Guid orderId, OrderStatus status, CancellationToken ct = default)
-  {
-    var order = await orderRepo.GetTrackedByIdAsync(orderId, ct)
-                ?? throw new NotFoundException($"Order {orderId} not found");
-
-    SetOrderStatus(order, status);
-    await uow.SaveChangesAsync(ct);
-  }
-
   public async Task<StepUpdateResult> ApplyStepUpdateAsync(OrderStepUpdated message, CancellationToken ct = default)
   {
     var order = await orderRepo.GetTrackedWithStepsAsync(message.OrderId, ct)
@@ -102,7 +90,7 @@ public class OrderService(
       return new StepUpdateResult(StepUpdateOutcome.Ignored, integrationName);
 
     step.Status = target;
-    step.Result = message.Result;
+    step.Result = message.Result?.GetRawText();
     step.ErrorMessage = message.ErrorMessage;
     step.UpdatedAt = DateTimeOffset.UtcNow;
 

@@ -11,6 +11,9 @@ public class SubscriptionHandler(IOrderMessagePublisher publisher)
 {
   private const string ServiceName = "apim-service";
 
+  // camelCase, so results from different workers look the same
+  private static readonly JsonSerializerOptions ResultJsonOptions = new(JsonSerializerDefaults.Web);
+
   public async Task HandleCreateSubscriptionAsync(CreateSubscriptionMessage message, CancellationToken ct)
   {
     ApimStepResult result;
@@ -30,7 +33,7 @@ public class SubscriptionHandler(IOrderMessagePublisher publisher)
 
     await publisher.PublishAsync(ServiceBusPublisher.EventTypes.StepCompleted,
       new OrderStepUpdated(message.OrderId, message.RequestedBy, ServiceName, Succeeded: true,
-        Result: JsonSerializer.Serialize(result)),
+        Result: JsonSerializer.SerializeToElement(result, ResultJsonOptions)),
       ct: ct);
   }
 

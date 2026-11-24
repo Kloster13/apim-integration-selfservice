@@ -1,12 +1,15 @@
-﻿using Messaging;
+﻿using Entities.Enums;
+using Messaging;
 using Messaging.Contracts;
-using Messaging.Dtos;
 using Messaging.Dtos.ServiceBusMessages;
 using Services;
 
 namespace PortalWebApi.BackgroundServices;
 
-public class OrderUpdatedHandler(IOrderMessagePublisher publisher, OrderService orderService, ILogger<OrderUpdatedHandler> logger)
+public class OrderUpdatedHandler(
+  IOrderMessagePublisher publisher,
+  OrderService orderService,
+  ILogger<OrderUpdatedHandler> logger)
 {
   public async Task HandleAsync(OrderStepUpdated message, CancellationToken ct)
   {
@@ -23,7 +26,8 @@ public class OrderUpdatedHandler(IOrderMessagePublisher publisher, OrderService 
         break;
       case StepUpdateOutcome.Advanced:
         // TODO: send the command to the next step's service once it has a topic.
-        logger.LogInformation("Order {OrderId}: next step {Next} is in progress", message.OrderId, result.NextServiceName);
+        logger.LogInformation("Order {OrderId}: next step {Next} is in progress", message.OrderId,
+          result.NextServiceName);
         break;
       case StepUpdateOutcome.OrderFailed:
         logger.LogWarning("Order {OrderId} failed at step {Step}: {Error}",

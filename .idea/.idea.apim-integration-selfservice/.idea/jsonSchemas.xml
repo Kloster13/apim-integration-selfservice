@@ -17,6 +17,9 @@
                   <Item>
                     <option name="path" value="src/apim-service/apim-service-worker/appsettings.json" />
                   </Item>
+                  <Item>
+                    <option name="path" value="src/PortalBackend/PortalWebApi/appsettings.Development.json" />
+                  </Item>
                 </list>
               </option>
             </SchemaInfo>
