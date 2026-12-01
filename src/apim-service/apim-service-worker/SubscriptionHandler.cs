@@ -50,8 +50,12 @@ public class SubscriptionHandler(
 
   private async Task<ApimStepResult> CreateSubscriptionAsync(CreateSubscriptionMessage message)
   {
-    Console.WriteLine($"Requested by: {message.RequestedBy}, OrderId: {message.OrderId}");
+    logger.LogInformation($"Requested by: {message.RequestedBy}, OrderId: {message.OrderId}");
     var sid = BuildSid(message.IntegrationName, message.PartnerName);
+    var toReturn = new ApimStepResult([]);
+
+    // 1) Resolve configuration for every environment before anything is created.
+    var targets = new List<(ApimEnvironmentName Env, ApimEnvironment Config, string ProductId)>();
     foreach (var env in message.Environments)
     {
       if (!options.Value.Environments.TryGetValue(env, out var config) || !config.IsComplete)
@@ -62,17 +66,63 @@ public class SubscriptionHandler(
         throw new BusinessException(
           $"No APIM product configured for integration '{message.IntegrationName}' in environment '{env}'.");
 
-      await azureClient.CreateSubscription(
-        subscriptionId: config.SubscriptionId,
-        resourceGroupName: config.ResourceGroupName,
-        serviceName: config.ServiceName,
-        productId: productId,
-        sid: sid);
+      targets.Add((env, config, productId));
     }
 
-    return new ApimStepResult("testsubis", sid, "testapiproduct");
+    // 2) Fail before creating anything if the subscription already exists in any environment.
+    foreach (var (env, config, _) in targets)
+    {
+      if (await azureClient.SubscriptionExists(config.SubscriptionId, config.ResourceGroupName, config.ServiceName,
+            sid))
+        throw new BusinessException($"APIM subscription '{sid}' already exists in environment '{env}'.");
+    }
+
+    // 3) Create. If one environment fails, the ones already created are removed again.
+    var createdTargets = new List<(ApimEnvironmentName Env, ApimEnvironment Config)>();
+    try
+    {
+      foreach (var (env, config, productId) in targets)
+      {
+        var created = await azureClient.CreateSubscription(
+          subscriptionId: config.SubscriptionId,
+          resourceGroupName: config.ResourceGroupName,
+          serviceName: config.ServiceName,
+          productId: productId,
+          sid: sid);
+
+        createdTargets.Add((env, config));
+        toReturn.Results.Add(new ApimSubscriptionResult(env, created.Name, created.DisplayName, productId));
+      }
+    }
+    catch
+    {
+      await RollbackAsync(createdTargets, sid, message.OrderId);
+      throw; // the original error is what gets reported to the portal
+    }
+
+    return toReturn;
   }
-  
+
+  private async Task RollbackAsync(
+    List<(ApimEnvironmentName Env, ApimEnvironment Config)> createdTargets, string sid, Guid orderId)
+  {
+    foreach (var (env, config) in createdTargets)
+    {
+      try
+      {
+        await azureClient.DeleteSubscription(config.SubscriptionId, config.ResourceGroupName, config.ServiceName,
+          sid);
+      }
+      catch (Exception e)
+      {
+        // Must not hide the original error. The subscription needs manual cleanup, so make that visible.
+        logger.LogError(e,
+          "Order {OrderId}: rollback failed, APIM subscription {Sid} must be deleted manually in environment {Env}",
+          orderId, sid, env);
+      }
+    }
+  }
+
   private static string BuildSid(string integrationName, string partnerName)
   {
     var partner = Slugify(partnerName);
