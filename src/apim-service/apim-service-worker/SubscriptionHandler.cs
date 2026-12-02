@@ -15,6 +15,7 @@ namespace apim_service;
 public class SubscriptionHandler(
   IOrderMessagePublisher publisher,
   IAzureManagementClient azureClient,
+  IKeyVaultClient keyVaultClient,
   IOptions<ApimOptions> options,
   ILogger<SubscriptionHandler> logger)
 {
@@ -90,7 +91,14 @@ public class SubscriptionHandler(
           productId: productId,
           sid: sid);
 
+        // Registered right away, so a failure in the key or secret step below still rolls the subscription back.
         createdTargets.Add((env, config));
+
+        var secretName = $"{sid}-apim-key-{env.ToString()}";
+        var primaryKey =
+          await azureClient.GetPrimaryKey(config.SubscriptionId, config.ResourceGroupName, config.ServiceName, sid);
+        await keyVaultClient.SetSecretAsync(config.VaultURI, secretName, primaryKey);
+
         toReturn.Results.Add(new ApimSubscriptionResult(env, created.Name, created.DisplayName, productId));
       }
     }
@@ -122,7 +130,6 @@ public class SubscriptionHandler(
       }
     }
   }
-
   private static string BuildSid(string integrationName, string partnerName)
   {
     var partner = Slugify(partnerName);

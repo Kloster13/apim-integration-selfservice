@@ -14,6 +14,7 @@ public class ApimEnvironment
   public string SubscriptionId { get; set; } = "";
   public string ServiceName { get; set; } = "";
   public string ResourceGroupName { get; set; } = "";
+  public string VaultURI { get; set; } = "";
   /// <summary>
   /// APIM product id per integration name (e.g. "3PL"), since product ids can differ between APIM instances.
   /// Bound from <c>Apim:Environments:{env}:Products:{integration}</c>.
@@ -23,5 +24,6 @@ public class ApimEnvironment
   public bool IsComplete =>
     !string.IsNullOrWhiteSpace(SubscriptionId)
     && !string.IsNullOrWhiteSpace(ServiceName)
-    && !string.IsNullOrWhiteSpace(ResourceGroupName);
+    && !string.IsNullOrWhiteSpace(ResourceGroupName)
+    && Uri.TryCreate(VaultURI, UriKind.Absolute, out _);
 }

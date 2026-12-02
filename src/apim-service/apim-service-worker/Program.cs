@@ -19,11 +19,16 @@ builder.Services.AddHostedService<ApimMessageConsumer>();
 builder.Services.Configure<ServiceBusOptions>(builder.Configuration.GetSection("ServiceBus"));
 builder.Services.Configure<ApimOptions>(builder.Configuration.GetSection(ApimOptions.SectionName));
 
-builder.Services.AddSingleton<TokenCredential>(new DefaultAzureCredential());
+builder.Services.AddSingleton<TokenCredential>(
+  builder.Environment.IsDevelopment()
+    ? new AzureCliCredential()
+    : new DefaultAzureCredential());
 builder.Services.AddHttpClient<IAzureManagementClient, AzureManagementClient>(client =>
 {
   client.BaseAddress = new Uri("https://management.azure.com/");
 });
+
+builder.Services.AddSingleton<IKeyVaultClient, KeyVaultClient>();
 
 
 var host = builder.Build();

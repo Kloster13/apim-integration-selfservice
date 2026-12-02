@@ -10,6 +10,9 @@ public interface IAzureManagementClient
 
   /// <summary>Deletes the APIM subscription. A subscription that is already gone counts as deleted.</summary>
   Task DeleteSubscription(string subscriptionId, string resourceGroupName, string serviceName, string sid);
+
+  /// <summary>Reads the primary key of the subscription (via listSecrets). The value is a secret: never log it.</summary>
+  Task<string> GetPrimaryKey(string subscriptionId, string resourceGroupName, string serviceName, string sid);
 }
 
 /// <summary>The APIM subscription as Azure returned it after creation.</summary>

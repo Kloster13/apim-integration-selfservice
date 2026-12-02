@@ -73,7 +73,6 @@ public class AzureManagementClient(
     request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {token}");
 
     using var response = await httpClient.SendAsync(request);
-    // 404 means it is already gone, which is the state we want.
     if (response.IsSuccessStatusCode || response.StatusCode == HttpStatusCode.NotFound)
     {
       logger.LogInformation("Deleted APIM subscription {Sid} in {Service}", sid, serviceName);
@@ -86,9 +85,42 @@ public class AzureManagementClient(
       inner: null, response.StatusCode);
   }
 
+  public async Task<string> GetPrimaryKey(string subscriptionId, string resourceGroupName, string serviceName,
+    string sid)
+  {
+    var token = await GetTokenAsync(ct: CancellationToken.None);
+
+    // The keys are not part of the subscription itself, they only come from listSecrets (a POST without body).
+    using var request = new HttpRequestMessage(HttpMethod.Post,
+      $"{SubscriptionPath(subscriptionId, resourceGroupName, serviceName, sid)}/listSecrets{ApiVersionQuery}");
+    request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {token}");
+
+    using var response = await httpClient.SendAsync(request);
+    var content = await response.Content.ReadAsStringAsync();
+
+    // The success body holds the keys and is never logged or put in a message. An error body does not.
+    if (!response.IsSuccessStatusCode)
+      throw new HttpRequestException(
+        $"APIM returned {(int)response.StatusCode} {response.ReasonPhrase} when reading keys for subscription '{sid}': {content}",
+        inner: null, response.StatusCode);
+
+    using var json = JsonDocument.Parse(content);
+    var primaryKey = json.RootElement.GetProperty("primaryKey").GetString();
+    if (string.IsNullOrWhiteSpace(primaryKey))
+      throw new InvalidOperationException($"APIM returned no primary key for subscription '{sid}'.");
+
+    return primaryKey;
+  }
+
+  private const string ApiVersionQuery = "?api-version=2024-05-01";
+
+  private static string SubscriptionPath(string subscriptionId, string resourceGroupName, string serviceName,
+    string sid) =>
+    $"/subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/subscriptions/{sid}";
+
   private static string SubscriptionUrl(string subscriptionId, string resourceGroupName, string serviceName,
     string sid) =>
-    $"/subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/subscriptions/{sid}?api-version=2024-05-01";
+    SubscriptionPath(subscriptionId, resourceGroupName, serviceName, sid) + ApiVersionQuery;
 
   private async Task<bool> SubscriptionExistsAsync(string urlSubscription, string token, string sid)
   {
