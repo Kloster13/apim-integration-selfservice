@@ -11,20 +11,20 @@ public class AzureManagementClient(
   TokenCredential credential) : IAzureManagementClient
 {
   public async Task<CreatedSubscription> CreateSubscription(string azureSubscriptionId, string resourceGroupName,
-    string serviceName, string productId, string sid)
+    string serviceName, string productId, string subscriptionName)
   {
     var token = await GetTokenAsync(ct: CancellationToken.None);
 
-    var urlSubscription = SubscriptionUrl(azureSubscriptionId, resourceGroupName, serviceName, sid);
+    var urlSubscription = SubscriptionUrl(azureSubscriptionId, resourceGroupName, serviceName, subscriptionName);
 
-    if (await SubscriptionExistsAsync(urlSubscription, token, sid))
-      throw new InvalidOperationException($"APIM subscription '{sid}' already exists in '{serviceName}'.");
+    if (await SubscriptionExistsAsync(urlSubscription, token, subscriptionName))
+      throw new InvalidOperationException($"APIM subscription '{subscriptionName}' already exists in '{serviceName}'.");
 
     var body = new
     {
       properties = new
       {
-        displayName = sid,
+        displayName = subscriptionName,
         scope =
           $"/subscriptions/{azureSubscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/products/{productId}",
         state = "active"
@@ -42,13 +42,13 @@ public class AzureManagementClient(
     // A non-success answer must not look like success: the exception reaches the handler, which reports StepFailed.
     if (!response.IsSuccessStatusCode)
       throw new HttpRequestException(
-        $"APIM returned {(int)response.StatusCode} {response.ReasonPhrase} when creating subscription '{sid}': {content}",
+        $"APIM returned {(int)response.StatusCode} {response.ReasonPhrase} when creating subscription '{subscriptionName}': {content}",
         inner: null, response.StatusCode);
 
     // The answer is the created subscription, so the result comes from Azure and not from what was sent.
     using var json = JsonDocument.Parse(content);
     var root = json.RootElement;
-    var name = root.GetProperty("name").GetString() ?? sid;
+    var name = root.GetProperty("name").GetString() ?? subscriptionName;
     var displayName = root.GetProperty("properties").GetProperty("displayName").GetString() ?? name;
 
     logger.LogInformation("Created APIM subscription {Name} in {Service}", name, serviceName);
@@ -56,43 +56,43 @@ public class AzureManagementClient(
   }
 
   public async Task<bool> SubscriptionExists(string azureSubscriptionId, string resourceGroupName, string serviceName,
-    string sid)
+    string subscriptionName)
   {
     var token = await GetTokenAsync(ct: CancellationToken.None);
-    return await SubscriptionExistsAsync(SubscriptionUrl(azureSubscriptionId, resourceGroupName, serviceName, sid), token,
-      sid);
+    return await SubscriptionExistsAsync(SubscriptionUrl(azureSubscriptionId, resourceGroupName, serviceName, subscriptionName), token,
+      subscriptionName);
   }
 
   public async Task DeleteSubscription(string azureSubscriptionId, string resourceGroupName, string serviceName,
-    string sid)
+    string subscriptionName)
   {
     var token = await GetTokenAsync(ct: CancellationToken.None);
 
     using var request = new HttpRequestMessage(HttpMethod.Delete,
-      SubscriptionUrl(azureSubscriptionId, resourceGroupName, serviceName, sid));
+      SubscriptionUrl(azureSubscriptionId, resourceGroupName, serviceName, subscriptionName));
     request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {token}");
 
     using var response = await httpClient.SendAsync(request);
     if (response.IsSuccessStatusCode || response.StatusCode == HttpStatusCode.NotFound)
     {
-      logger.LogInformation("Deleted APIM subscription {Sid} in {Service}", sid, serviceName);
+      logger.LogInformation("Deleted APIM subscription {SubscriptionName} in {Service}", subscriptionName, serviceName);
       return;
     }
 
     var content = await response.Content.ReadAsStringAsync();
     throw new HttpRequestException(
-      $"APIM returned {(int)response.StatusCode} {response.ReasonPhrase} when deleting subscription '{sid}': {content}",
+      $"APIM returned {(int)response.StatusCode} {response.ReasonPhrase} when deleting subscription '{subscriptionName}': {content}",
       inner: null, response.StatusCode);
   }
 
   public async Task<string> GetPrimaryKey(string azureSubscriptionId, string resourceGroupName, string serviceName,
-    string sid)
+    string subscriptionName)
   {
     var token = await GetTokenAsync(ct: CancellationToken.None);
 
     // The keys are not part of the subscription itself, they only come from listSecrets (a POST without body).
     using var request = new HttpRequestMessage(HttpMethod.Post,
-      $"{SubscriptionPath(azureSubscriptionId, resourceGroupName, serviceName, sid)}/listSecrets{ApiVersionQuery}");
+      $"{SubscriptionPath(azureSubscriptionId, resourceGroupName, serviceName, subscriptionName)}/listSecrets{ApiVersionQuery}");
     request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {token}");
 
     using var response = await httpClient.SendAsync(request);
@@ -101,13 +101,13 @@ public class AzureManagementClient(
     // The success body holds the keys and is never logged or put in a message. An error body does not.
     if (!response.IsSuccessStatusCode)
       throw new HttpRequestException(
-        $"APIM returned {(int)response.StatusCode} {response.ReasonPhrase} when reading keys for subscription '{sid}': {content}",
+        $"APIM returned {(int)response.StatusCode} {response.ReasonPhrase} when reading keys for subscription '{subscriptionName}': {content}",
         inner: null, response.StatusCode);
 
     using var json = JsonDocument.Parse(content);
     var primaryKey = json.RootElement.GetProperty("primaryKey").GetString();
     if (string.IsNullOrWhiteSpace(primaryKey))
-      throw new InvalidOperationException($"APIM returned no primary key for subscription '{sid}'.");
+      throw new InvalidOperationException($"APIM returned no primary key for subscription '{subscriptionName}'.");
 
     return primaryKey;
   }
@@ -115,14 +115,14 @@ public class AzureManagementClient(
   private const string ApiVersionQuery = "?api-version=2024-05-01";
 
   private static string SubscriptionPath(string azureSubscriptionId, string resourceGroupName, string serviceName,
-    string sid) =>
-    $"/subscriptions/{azureSubscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/subscriptions/{sid}";
+    string subscriptionName) =>
+    $"/subscriptions/{azureSubscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/subscriptions/{subscriptionName}";
 
   private static string SubscriptionUrl(string azureSubscriptionId, string resourceGroupName, string serviceName,
-    string sid) =>
-    SubscriptionPath(azureSubscriptionId, resourceGroupName, serviceName, sid) + ApiVersionQuery;
+    string subscriptionName) =>
+    SubscriptionPath(azureSubscriptionId, resourceGroupName, serviceName, subscriptionName) + ApiVersionQuery;
 
-  private async Task<bool> SubscriptionExistsAsync(string urlSubscription, string token, string sid)
+  private async Task<bool> SubscriptionExistsAsync(string urlSubscription, string token, string subscriptionName)
   {
     using var request = new HttpRequestMessage(HttpMethod.Get, urlSubscription);
     request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {token}");
@@ -137,7 +137,7 @@ public class AzureManagementClient(
       default:
         var content = await response.Content.ReadAsStringAsync();
         throw new HttpRequestException(
-          $"APIM returned {(int)response.StatusCode} {response.ReasonPhrase} when checking subscription '{sid}': {content}",
+          $"APIM returned {(int)response.StatusCode} {response.ReasonPhrase} when checking subscription '{subscriptionName}': {content}",
           inner: null, response.StatusCode);
     }
   }

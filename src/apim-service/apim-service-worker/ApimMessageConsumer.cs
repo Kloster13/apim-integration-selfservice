@@ -1,6 +1,5 @@
 ﻿using Azure.Messaging.ServiceBus;
 using Messaging;
-using Messaging.Dtos;
 using Messaging.Dtos.ServiceBusMessages;
 using Messaging.ServiceBusUtils;
 using Microsoft.Extensions.Options;

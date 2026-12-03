@@ -33,6 +33,27 @@
                 ]
               },
               {
+                "Name": "sbts-key-vault-service",
+                "Properties": {
+                  "DeadLetteringOnMessageExpiration": true,
+                  "MaxDeliveryCount": 5,
+                  "LockDuration": "PT2M"
+                },
+                "Rules": [
+                  {
+                    "Name": "key-vault-subscription",
+                    "Properties": {
+                      "FilterType": "Correlation",
+                      "CorrelationFilter": {
+                        "Properties": {
+                          "EventType": "RegisterPartnerTags"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
                 "Name": "sbts-portal-service",
                 "Properties": {
                   "DeadLetteringOnMessageExpiration": true,

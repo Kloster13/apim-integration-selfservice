@@ -1,10 +1,7 @@
-﻿using System.Collections.Concurrent;
-
-namespace Messaging;
+﻿namespace Messaging;
 
 using Azure.Messaging.ServiceBus;
 using Contracts;
-using Dtos;
 using ServiceBusUtils;
 using Microsoft.Extensions.Options;
 
@@ -24,6 +21,8 @@ public class ServiceBusPublisher : IOrderMessagePublisher
     public const string StepCompleted = "StepCompleted";
     public const string StepFailed = "StepFailed";
     public const string CreateSubscription = "CreateSubscription";
+    public const string RegisterPartnerTags = "RegisterPartnerTags";
+    
   }
 
   private readonly ServiceBusSender sender;

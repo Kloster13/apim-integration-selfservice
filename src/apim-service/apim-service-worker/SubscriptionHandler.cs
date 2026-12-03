@@ -20,7 +20,7 @@ public class SubscriptionHandler(
   ILogger<SubscriptionHandler> logger)
 {
   private const string ServiceName = "apim-service";
-  private const int MaxSidLength = 80;
+  private const int MaxSubscriptionNameLength = 80;
 
   // camelCase, so results from different workers look the same
   private static readonly JsonSerializerOptions ResultJsonOptions = new(JsonSerializerDefaults.Web);
@@ -52,7 +52,7 @@ public class SubscriptionHandler(
   private async Task<ApimStepResult> CreateSubscriptionAsync(CreateSubscriptionMessage message)
   {
     logger.LogInformation($"Requested by: {message.RequestedBy}, OrderId: {message.OrderId}");
-    var sid = BuildSid(message.IntegrationName, message.PartnerName);
+    var subscriptionName = BuildSubscriptionName(message.IntegrationName, message.PartnerName);
     var toReturn = new ApimStepResult([]);
 
     // 1) Resolve configuration for every environment before anything is created.
@@ -74,8 +74,8 @@ public class SubscriptionHandler(
     foreach (var (env, config, _) in targets)
     {
       if (await azureClient.SubscriptionExists(config.AzureSubscriptionId, config.ResourceGroupName, config.ServiceName,
-            sid))
-        throw new BusinessException($"APIM subscription '{sid}' already exists in environment '{env}'.");
+            subscriptionName))
+        throw new BusinessException($"APIM subscription '{subscriptionName}' already exists in environment '{env}'.");
     }
 
     // 3) Create. If one environment fails, the ones already created are removed again.
@@ -89,14 +89,14 @@ public class SubscriptionHandler(
           resourceGroupName: config.ResourceGroupName,
           serviceName: config.ServiceName,
           productId: productId,
-          sid: sid);
+          subscriptionName: subscriptionName);
 
         // Registered right away, so a failure in the key or secret step below still rolls the subscription back.
         createdTargets.Add((env, config));
 
-        var secretName = $"{sid}-apim-key-{env.ToString()}";
+        var secretName = $"{subscriptionName}-{env.ToString()}";
         var primaryKey =
-          await azureClient.GetPrimaryKey(config.AzureSubscriptionId, config.ResourceGroupName, config.ServiceName, sid);
+          await azureClient.GetPrimaryKey(config.AzureSubscriptionId, config.ResourceGroupName, config.ServiceName, subscriptionName);
         await keyVaultClient.SetSecretAsync(config.VaultURI, secretName, primaryKey);
 
         toReturn.Results.Add(new ApimSubscriptionResult(env, created.Name, created.DisplayName, productId));
@@ -104,7 +104,7 @@ public class SubscriptionHandler(
     }
     catch
     {
-      await RollbackAsync(createdTargets, sid, message.OrderId);
+      await RollbackAsync(createdTargets, subscriptionName, message.OrderId);
       throw; // the original error is what gets reported to the portal
     }
 
@@ -112,32 +112,32 @@ public class SubscriptionHandler(
   }
 
   private async Task RollbackAsync(
-    List<(ApimEnvironmentName Env, ApimEnvironment Config)> createdTargets, string sid, Guid orderId)
+    List<(ApimEnvironmentName Env, ApimEnvironment Config)> createdTargets, string subscriptionName, Guid orderId)
   {
     foreach (var (env, config) in createdTargets)
     {
       try
       {
         await azureClient.DeleteSubscription(config.AzureSubscriptionId, config.ResourceGroupName, config.ServiceName,
-          sid);
+          subscriptionName);
       }
       catch (Exception e)
       {
         // Must not hide the original error. The subscription needs manual cleanup, so make that visible.
         logger.LogError(e,
-          "Order {OrderId}: rollback failed, APIM subscription {Sid} must be deleted manually in environment {Env}",
-          orderId, sid, env);
+          "Order {OrderId}: rollback failed, APIM subscription {SubscriptionName} must be deleted manually in environment {Env}",
+          orderId, subscriptionName, env);
       }
     }
   }
-  private static string BuildSid(string integrationName, string partnerName)
+  private static string BuildSubscriptionName(string integrationName, string partnerName)
   {
     var partner = Slugify(partnerName);
     if (partner.Length == 0)
       throw new BusinessException($"Partner name '{partnerName}' cannot be turned into a valid subscription id.");
 
-    var sid = $"{Slugify(integrationName)}-{partner}".Trim('-');
-    return sid.Length > MaxSidLength ? sid[..MaxSidLength].TrimEnd('-') : sid;
+    var subscriptionName = $"{Slugify(integrationName)}-{partner}".Trim('-');
+    return subscriptionName.Length > MaxSubscriptionNameLength ? subscriptionName[..MaxSubscriptionNameLength].TrimEnd('-') : subscriptionName;
   }
 
   private static string Slugify(string value)
