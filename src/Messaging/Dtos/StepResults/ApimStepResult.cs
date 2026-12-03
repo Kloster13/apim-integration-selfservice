@@ -1,5 +1,5 @@
-﻿namespace Messaging.Dtos.StepResults;
+namespace Messaging.Dtos.StepResults;
 
 public record ApimStepResult(List<ApimSubscriptionResult> Results);
 
-public record ApimSubscriptionResult(ApimEnvironmentName Environment,string SubscriptionId, string SubscriptionName, string ApiProduct);
+public record ApimSubscriptionResult(ApimEnvironmentName Environment,string ApimSubscriptionId, string SubscriptionName, string ApiProduct);

@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -73,7 +73,7 @@ public class SubscriptionHandler(
     // 2) Fail before creating anything if the subscription already exists in any environment.
     foreach (var (env, config, _) in targets)
     {
-      if (await azureClient.SubscriptionExists(config.SubscriptionId, config.ResourceGroupName, config.ServiceName,
+      if (await azureClient.SubscriptionExists(config.AzureSubscriptionId, config.ResourceGroupName, config.ServiceName,
             sid))
         throw new BusinessException($"APIM subscription '{sid}' already exists in environment '{env}'.");
     }
@@ -85,7 +85,7 @@ public class SubscriptionHandler(
       foreach (var (env, config, productId) in targets)
       {
         var created = await azureClient.CreateSubscription(
-          subscriptionId: config.SubscriptionId,
+          azureSubscriptionId: config.AzureSubscriptionId,
           resourceGroupName: config.ResourceGroupName,
           serviceName: config.ServiceName,
           productId: productId,
@@ -96,7 +96,7 @@ public class SubscriptionHandler(
 
         var secretName = $"{sid}-apim-key-{env.ToString()}";
         var primaryKey =
-          await azureClient.GetPrimaryKey(config.SubscriptionId, config.ResourceGroupName, config.ServiceName, sid);
+          await azureClient.GetPrimaryKey(config.AzureSubscriptionId, config.ResourceGroupName, config.ServiceName, sid);
         await keyVaultClient.SetSecretAsync(config.VaultURI, secretName, primaryKey);
 
         toReturn.Results.Add(new ApimSubscriptionResult(env, created.Name, created.DisplayName, productId));
@@ -118,7 +118,7 @@ public class SubscriptionHandler(
     {
       try
       {
-        await azureClient.DeleteSubscription(config.SubscriptionId, config.ResourceGroupName, config.ServiceName,
+        await azureClient.DeleteSubscription(config.AzureSubscriptionId, config.ResourceGroupName, config.ServiceName,
           sid);
       }
       catch (Exception e)

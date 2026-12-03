@@ -1,4 +1,4 @@
-﻿using Messaging.Dtos;
+using Messaging.Dtos;
 
 namespace apim_service;
 
@@ -11,7 +11,7 @@ public class ApimOptions
 
 public class ApimEnvironment
 {
-  public string SubscriptionId { get; set; } = "";
+  public string AzureSubscriptionId { get; set; } = "";
   public string ServiceName { get; set; } = "";
   public string ResourceGroupName { get; set; } = "";
   public string VaultURI { get; set; } = "";
@@ -22,7 +22,7 @@ public class ApimEnvironment
   public Dictionary<string, string> Products { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
   public bool IsComplete =>
-    !string.IsNullOrWhiteSpace(SubscriptionId)
+    !string.IsNullOrWhiteSpace(AzureSubscriptionId)
     && !string.IsNullOrWhiteSpace(ServiceName)
     && !string.IsNullOrWhiteSpace(ResourceGroupName)
     && Uri.TryCreate(VaultURI, UriKind.Absolute, out _);

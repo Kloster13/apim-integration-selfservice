@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Azure.Core;
@@ -10,12 +10,12 @@ public class AzureManagementClient(
   ILogger<AzureManagementClient> logger,
   TokenCredential credential) : IAzureManagementClient
 {
-  public async Task<CreatedSubscription> CreateSubscription(string subscriptionId, string resourceGroupName,
+  public async Task<CreatedSubscription> CreateSubscription(string azureSubscriptionId, string resourceGroupName,
     string serviceName, string productId, string sid)
   {
     var token = await GetTokenAsync(ct: CancellationToken.None);
 
-    var urlSubscription = SubscriptionUrl(subscriptionId, resourceGroupName, serviceName, sid);
+    var urlSubscription = SubscriptionUrl(azureSubscriptionId, resourceGroupName, serviceName, sid);
 
     if (await SubscriptionExistsAsync(urlSubscription, token, sid))
       throw new InvalidOperationException($"APIM subscription '{sid}' already exists in '{serviceName}'.");
@@ -26,7 +26,7 @@ public class AzureManagementClient(
       {
         displayName = sid,
         scope =
-          $"/subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/products/{productId}",
+          $"/subscriptions/{azureSubscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/products/{productId}",
         state = "active"
       }
     };
@@ -55,21 +55,21 @@ public class AzureManagementClient(
     return new CreatedSubscription(name, displayName);
   }
 
-  public async Task<bool> SubscriptionExists(string subscriptionId, string resourceGroupName, string serviceName,
+  public async Task<bool> SubscriptionExists(string azureSubscriptionId, string resourceGroupName, string serviceName,
     string sid)
   {
     var token = await GetTokenAsync(ct: CancellationToken.None);
-    return await SubscriptionExistsAsync(SubscriptionUrl(subscriptionId, resourceGroupName, serviceName, sid), token,
+    return await SubscriptionExistsAsync(SubscriptionUrl(azureSubscriptionId, resourceGroupName, serviceName, sid), token,
       sid);
   }
 
-  public async Task DeleteSubscription(string subscriptionId, string resourceGroupName, string serviceName,
+  public async Task DeleteSubscription(string azureSubscriptionId, string resourceGroupName, string serviceName,
     string sid)
   {
     var token = await GetTokenAsync(ct: CancellationToken.None);
 
     using var request = new HttpRequestMessage(HttpMethod.Delete,
-      SubscriptionUrl(subscriptionId, resourceGroupName, serviceName, sid));
+      SubscriptionUrl(azureSubscriptionId, resourceGroupName, serviceName, sid));
     request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {token}");
 
     using var response = await httpClient.SendAsync(request);
@@ -85,14 +85,14 @@ public class AzureManagementClient(
       inner: null, response.StatusCode);
   }
 
-  public async Task<string> GetPrimaryKey(string subscriptionId, string resourceGroupName, string serviceName,
+  public async Task<string> GetPrimaryKey(string azureSubscriptionId, string resourceGroupName, string serviceName,
     string sid)
   {
     var token = await GetTokenAsync(ct: CancellationToken.None);
 
     // The keys are not part of the subscription itself, they only come from listSecrets (a POST without body).
     using var request = new HttpRequestMessage(HttpMethod.Post,
-      $"{SubscriptionPath(subscriptionId, resourceGroupName, serviceName, sid)}/listSecrets{ApiVersionQuery}");
+      $"{SubscriptionPath(azureSubscriptionId, resourceGroupName, serviceName, sid)}/listSecrets{ApiVersionQuery}");
     request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {token}");
 
     using var response = await httpClient.SendAsync(request);
@@ -114,13 +114,13 @@ public class AzureManagementClient(
 
   private const string ApiVersionQuery = "?api-version=2024-05-01";
 
-  private static string SubscriptionPath(string subscriptionId, string resourceGroupName, string serviceName,
+  private static string SubscriptionPath(string azureSubscriptionId, string resourceGroupName, string serviceName,
     string sid) =>
-    $"/subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/subscriptions/{sid}";
+    $"/subscriptions/{azureSubscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/subscriptions/{sid}";
 
-  private static string SubscriptionUrl(string subscriptionId, string resourceGroupName, string serviceName,
+  private static string SubscriptionUrl(string azureSubscriptionId, string resourceGroupName, string serviceName,
     string sid) =>
-    SubscriptionPath(subscriptionId, resourceGroupName, serviceName, sid) + ApiVersionQuery;
+    SubscriptionPath(azureSubscriptionId, resourceGroupName, serviceName, sid) + ApiVersionQuery;
 
   private async Task<bool> SubscriptionExistsAsync(string urlSubscription, string token, string sid)
   {

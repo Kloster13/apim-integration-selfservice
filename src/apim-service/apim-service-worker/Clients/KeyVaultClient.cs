@@ -10,6 +10,8 @@ public class KeyVaultClient(TokenCredential credential, ILogger<KeyVaultClient> 
     var client = new SecretClient(new Uri(vaultUri), credential);
     var result = await client.SetSecretAsync(new KeyVaultSecret(secretName, secretValue));
     logger.LogInformation("Secret: {SecretName} successfully saved", secretName);
+    
+    
     return result.Value.Name;
   }
 }
