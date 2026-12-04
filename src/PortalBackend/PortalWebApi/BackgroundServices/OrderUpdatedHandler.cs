@@ -1,9 +1,7 @@
-﻿using System.Text.Json;
-using Entities.Enums;
-using Messaging;
+﻿using Messaging;
 using Messaging.Contracts;
 using Messaging.Dtos.ServiceBusMessages;
-using Messaging.Dtos.StepResults;
+using PortalWebApi.BackgroundServices.NextStepStrategy;
 using Services;
 
 namespace PortalWebApi.BackgroundServices;
@@ -44,22 +42,27 @@ public class OrderUpdatedHandler(
 
   private async Task DispatchNextStepAsync(OrderStepUpdated completed, string? nextService, CancellationToken ct)
   {
-    if (nextService != "key-vault-service" || completed.ServiceName != "apim-service" || completed.Result is null)
+    if (nextService is null)
+    {
+      logger.LogWarning("Order {OrderId}: no next service after {Previous}",
+        completed.OrderId, completed.ServiceName);
+      return;
+    }
+
+    IStepDispatcher? dispatcher = (completed.ServiceName, nextService) switch
+    {
+      ("apim-service", "key-vault-service") when completed.Result is not null
+        => new KeyVaultStepStrategy(),
+      _ => null
+    };
+
+    if (dispatcher is null)
     {
       logger.LogWarning("Order {OrderId}: no dispatch implemented for {Previous} -> {Next}",
         completed.OrderId, completed.ServiceName, nextService);
       return;
     }
 
-    var apim = completed.Result.Value.Deserialize<ApimStepResult>(new JsonSerializerOptions(JsonSerializerDefaults.Web));
-    if (apim is null || apim.Results.Count == 0) return;
-
-    var message = new RegisterPartnerTagsMessage(
-      completed.OrderId,
-      completed.RequestedBy,
-      apim.Results.Select(r => r.Environment).ToList(),
-      apim.Results[0].ApimSubscriptionName);
-
-    await publisher.PublishAsync(ServiceBusPublisher.EventTypes.RegisterPartnerTags, message, ct: ct);
+    await dispatcher.DispatchNextStepAsync(publisher, completed, nextService, ct);
   }
 }

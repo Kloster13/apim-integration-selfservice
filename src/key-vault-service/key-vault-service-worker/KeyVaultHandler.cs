@@ -2,6 +2,7 @@
 using key_vault_service_worker.Clients;
 using Messaging;
 using Messaging.Contracts;
+using Messaging.Dtos;
 using Messaging.Dtos.ServiceBusMessages;
 using Messaging.Dtos.StepResults;
 using Microsoft.Extensions.Options;
@@ -45,16 +46,55 @@ public class KeyVaultHandler(
   {
     logger.LogInformation($"Requested by: {message.RequestedBy}, OrderId: {message.OrderId}");
     var toReturn = new KeyVaultStepResult([]);
+
+    // 1) Resolve configuration for every environment before anything is changed.
+    var targets = new List<(ApimEnvironmentName Env, ApimEnvironment Config, string KeyName)>();
     foreach (var env in message.Environments)
     {
       if (!options.Value.Environments.TryGetValue(env, out var config))
         throw new BusinessException($"APIM environment '{env}' is not configured.");
-      var apimSubWithEnv = $"{message.ApimSubscriptionName}-{env}";
-      await keyVaultClient.SetSecretTags(config.VaultURI, apimSubWithEnv);
-      toReturn.Results.Add(new KeyVaultResult(env, "testtag"));
+      targets.Add((env, config, $"{message.ApimSubscriptionName}-{env}"));
+    }
+
+    // 2) Set the tags. If one environment fails, the ones already changed get their old tags back.
+    var changed = new List<(ApimEnvironmentName Env, ApimEnvironment Config, string KeyName,
+      IReadOnlyDictionary<string, string> PreviousTags)>();
+    try
+    {
+      foreach (var (env, config, keyName) in targets)
+      {
+        var previousTags = await keyVaultClient.SetSecretTags(config.VaultURI, keyName, message.Tags);
+        changed.Add((env, config, keyName, previousTags));
+        toReturn.Results.Add(new KeyVaultResult(env, keyName, message.Tags));
+      }
+    }
+    catch
+    {
+      await RollbackAsync(changed, message.OrderId);
+      throw; // the original error is what gets reported to the portal
     }
 
     return toReturn;
+  }
+
+  private async Task RollbackAsync(
+    List<(ApimEnvironmentName Env, ApimEnvironment Config, string KeyName,
+      IReadOnlyDictionary<string, string> PreviousTags)> changed, Guid orderId)
+  {
+    foreach (var (env, config, keyName, previousTags) in changed)
+    {
+      try
+      {
+        await keyVaultClient.RestoreSecretTags(config.VaultURI, keyName, previousTags);
+      }
+      catch (Exception e)
+      {
+        // Must not hide the original error. The tags need manual cleanup, so make that visible.
+        logger.LogError(e,
+          "Order {OrderId}: rollback failed, tags on secret {KeyName} must be restored manually in environment {Env}",
+          orderId, keyName, env);
+      }
+    }
   }
 
   private class BusinessException(string message) : Exception(message);

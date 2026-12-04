@@ -4,4 +4,6 @@ public record RegisterPartnerTagsMessage(
   Guid OrderId,
   string RequestedBy,
   IReadOnlyList<ApimEnvironmentName> Environments,
-  string ApimSubscriptionName);
+  string ApimSubscriptionName,
+  List<KeyValuePair<string,string>> Tags);
+  
