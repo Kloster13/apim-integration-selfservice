@@ -86,7 +86,8 @@ public class KeyVaultHandler(
         if (!string.IsNullOrWhiteSpace(config.SystemID))
           tags.Add(new KeyValuePair<string, string>("SystemID", config.SystemID));
 
-        var change = await keyVaultClient.UpsertSecretWithTags(config.VaultURI, keyName, PlaceholderSecretValue, tags);
+        var change = await keyVaultClient.UpsertSecretWithTags(config.VaultURI, keyName, PlaceholderSecretValue,
+          ContentType(message.PartnerId), tags);
         changed.Add((env, config, keyName, change));
         toReturn.Results.Add(new KeyVaultResult(env, keyName, tags));
       }
@@ -119,6 +120,9 @@ public class KeyVaultHandler(
       }
     }
   }
+
+  // 3PL:PartnerID:PL02-3PL. The tag keeps the underscore (PL02_3PL), the content type has a hyphen.
+  private static string ContentType(string partnerId) => $"3PL:PartnerID:{partnerId.Replace('_', '-')}";
 
   private static bool IsTransient(Exception e) => e switch
   {

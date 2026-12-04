@@ -8,9 +8,9 @@ public interface IKeyVaultClient
 {
   /// <summary>
   /// Makes sure the partner secret exists and has the given tags. A missing secret is created with
-  /// <paramref name="valueIfNew"/>. An existing secret keeps its value, and the given tags are added to its tags.
+  /// <paramref name="valueIfNew"/> and <paramref name="contentType"/>. An existing secret keeps its value, and the given tags are added to its tags.
   /// </summary>
-  Task<SecretChange> UpsertSecretWithTags(string vaultUri, string secretName, string valueIfNew,
+  Task<SecretChange> UpsertSecretWithTags(string vaultUri, string secretName, string valueIfNew, string contentType,
     List<KeyValuePair<string, string>> tags);
 
   /// <summary>Undoes <see cref="UpsertSecretWithTags"/>: deletes a secret it created, or restores the old tags.</summary>

@@ -28,6 +28,8 @@ public enum StepUpdateOutcome
   OrderFailed
 }
 
+public record PartnerConfig(string PartnerId, List<KeyValuePair<string, string>> Tags);
+
 public record StepUpdateResult(StepUpdateOutcome Outcome, string IntegrationName, string? NextServiceName = null);
 
 public class OrderService(
@@ -86,12 +88,12 @@ public class OrderService(
     return new OrderConfirmationResponse(orderToCreate.Id);
   }
 
-  /// <summary>The tags the Key Vault step puts on the partner's secret, built from the order's answers.</summary>
-  public async Task<List<KeyValuePair<string, string>>> GetPartnerTagsAsync(Guid orderId, CancellationToken ct = default)
+  /// <summary>What the Key Vault step needs from the order's answers: the PartnerID and the tags.</summary>
+  public async Task<PartnerConfig> GetPartnerConfigAsync(Guid orderId, CancellationToken ct = default)
   {
     var order = await orderRepo.GetWithAnswersAsync(orderId, ct)
                 ?? throw new NotFoundException($"Order {orderId} not found");
-    return PartnerTagMapper.Build(order.Answers);
+    return new PartnerConfig(PartnerTagMapper.PartnerId(order.Answers), PartnerTagMapper.Build(order.Answers));
   }
 
   public async Task<Order?> GetOrderInfoAsync(Guid orderId, CancellationToken ct = default)

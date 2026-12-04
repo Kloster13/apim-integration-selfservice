@@ -65,7 +65,7 @@ public static class DatabaseSeeder
   }
 
   /// <summary>
-  /// 3PL question flow (Q1-Q15). All questions are required and asked once for all selected environments.
+  /// 3PL question flow (Q1-Q15, plus the PartnerID question right after Q1). All questions are required and asked once for all selected environments.
   /// URL questions are TextInput; https/URL validation is done in code per question.
   /// </summary>
   private static IntegrationType BuildThreePl()
@@ -96,20 +96,23 @@ public static class DatabaseSeeder
       from.OutgoingTransitions.Add(new Transition { Id = id, WhenOption = option, ToQuestion = to });
 
     var q1 = Q(SeedIds.ThreePlQ1, 1, "What is the name of your company?", QuestionType.TextInput, isStart: true);
-    var q2 = Q(SeedIds.ThreePlQ2, 2, "Can your system exchange GS1 messages over REST and use OAuth 2.0?", QuestionType.SingleChoice);
-    var q3 = Q(SeedIds.ThreePlQ3, 3, "Which environments should be set up?", QuestionType.MultipleChoice);
-    var q4 = Q(SeedIds.ThreePlQ4, 4, "How should Arla send messages to you?", QuestionType.SingleChoice);
-    var q5 = Q(SeedIds.ThreePlQ5, 5, "What is the endpoint for Warehouse Outbound Instructions?", QuestionType.TextInput);
-    var q6 = Q(SeedIds.ThreePlQ6, 6, "What is the endpoint for Despatch Advice?", QuestionType.TextInput);
-    var q7 = Q(SeedIds.ThreePlQ7, 7, "Do you want to receive Item Data Notifications?", QuestionType.SingleChoice);
-    var q8 = Q(SeedIds.ThreePlQ8, 8, "What is the endpoint for Item Data Notifications?", QuestionType.TextInput);
-    var q9 = Q(SeedIds.ThreePlQ9, 9, "Do you want to receive Order Messages?", QuestionType.SingleChoice);
-    var q10 = Q(SeedIds.ThreePlQ10, 10, "What is the endpoint for Order Messages?", QuestionType.TextInput);
-    var q11 = Q(SeedIds.ThreePlQ11, 11, "How should Arla authenticate when calling your endpoints?", QuestionType.SingleChoice);
-    var q12 = Q(SeedIds.ThreePlQ12, 12, "Which OAuth flow do you use?", QuestionType.SingleChoice);
-    var q13 = Q(SeedIds.ThreePlQ13, 13, "What is your token URL?", QuestionType.TextInput);
-    var q14 = Q(SeedIds.ThreePlQ14, 14, "What is your OAuth client ID?", QuestionType.TextInput);
-    var q15 = Q(SeedIds.ThreePlQ15, 15, "What is the name of the API key header?", QuestionType.TextInput);
+    var qPartnerId = Q(SeedIds.ThreePlPartnerId, 2,
+      "What is the SAP plant number (PartnerID)? It must be provided by the SAP team, for example W381_3PL.",
+      QuestionType.TextInput);
+    var q2 = Q(SeedIds.ThreePlQ2, 3, "Can your system exchange GS1 messages over REST and use OAuth 2.0?", QuestionType.SingleChoice);
+    var q3 = Q(SeedIds.ThreePlQ3, 4, "Which environments should be set up?", QuestionType.MultipleChoice);
+    var q4 = Q(SeedIds.ThreePlQ4, 5, "How should Arla send messages to you?", QuestionType.SingleChoice);
+    var q5 = Q(SeedIds.ThreePlQ5, 6, "What is the endpoint for Warehouse Outbound Instructions?", QuestionType.TextInput);
+    var q6 = Q(SeedIds.ThreePlQ6, 7, "What is the endpoint for Despatch Advice?", QuestionType.TextInput);
+    var q7 = Q(SeedIds.ThreePlQ7, 8, "Do you want to receive Item Data Notifications?", QuestionType.SingleChoice);
+    var q8 = Q(SeedIds.ThreePlQ8, 9, "What is the endpoint for Item Data Notifications?", QuestionType.TextInput);
+    var q9 = Q(SeedIds.ThreePlQ9, 10, "Do you want to receive Order Messages?", QuestionType.SingleChoice);
+    var q10 = Q(SeedIds.ThreePlQ10, 11, "What is the endpoint for Order Messages?", QuestionType.TextInput);
+    var q11 = Q(SeedIds.ThreePlQ11, 12, "How should Arla authenticate when calling your endpoints?", QuestionType.SingleChoice);
+    var q12 = Q(SeedIds.ThreePlQ12, 13, "Which OAuth flow do you use?", QuestionType.SingleChoice);
+    var q13 = Q(SeedIds.ThreePlQ13, 14, "What is your token URL?", QuestionType.TextInput);
+    var q14 = Q(SeedIds.ThreePlQ14, 15, "What is your OAuth client ID?", QuestionType.TextInput);
+    var q15 = Q(SeedIds.ThreePlQ15, 16, "What is the name of the API key header?", QuestionType.TextInput);
 
     // Answer options
     Opt(q2, SeedIds.ThreePlQ2Yes, "Yes", "yes");
@@ -134,7 +137,8 @@ public static class DatabaseSeeder
     Opt(q12, SeedIds.ThreePlQ12Ropc, "ROPC", "ropc");
 
     // Transitions
-    Default(q1, SeedIds.ThreePlQ1Default, q2);
+    Default(q1, SeedIds.ThreePlQ1Default, qPartnerId);
+    Default(qPartnerId, SeedIds.ThreePlPartnerIdDefault, q2);
     Default(q2, SeedIds.ThreePlQ2Default, q3);
     Default(q3, SeedIds.ThreePlQ3Default, q4);
     When(q4, SeedIds.ThreePlQ4PushTransition, q4Push, q5);
@@ -160,7 +164,7 @@ public static class DatabaseSeeder
       Id = SeedIds.ThreePlType,
       Name = "3PL",
       Description = "Onboard a 3PL partner (GS1 messages over REST with OAuth 2.0)",
-      Questions = { q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, q13, q14, q15 }
+      Questions = { q1, qPartnerId, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, q13, q14, q15 }
     };
   }
 }
@@ -216,6 +220,8 @@ internal static class SeedIds
   public static readonly Guid ThreePlQ14 = QuestionIds.ThreePlClientId;
   /// <summary>Q15: What is the name of the API key header?</summary>
   public static readonly Guid ThreePlQ15 = QuestionIds.ThreePlApiKeyHeader;
+  /// <summary>PartnerID: the SAP plant number. Asked right after Q1.</summary>
+  public static readonly Guid ThreePlPartnerId = QuestionIds.ThreePlPartnerId;
 
   // 3PL answer options
   /// <summary>Q2 answer: Yes.</summary>
@@ -288,4 +294,6 @@ internal static class SeedIds
   public static readonly Guid ThreePlQ14Default = Guid.Parse("77777777-0000-0000-0000-000000000019");
   /// <summary>Q15 default -> End.</summary>
   public static readonly Guid ThreePlQ15Default = Guid.Parse("77777777-0000-0000-0000-000000000020");
+  /// <summary>PartnerID default -> Q2.</summary>
+  public static readonly Guid ThreePlPartnerIdDefault = Guid.Parse("77777777-0000-0000-0000-000000000021");
 }

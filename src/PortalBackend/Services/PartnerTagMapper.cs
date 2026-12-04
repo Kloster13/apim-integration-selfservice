@@ -13,7 +13,6 @@ public static class PartnerTagMapper
 
   private const string AuthOAuth = "oauth2";
   private const string AuthBasic = "basic";
-  private const string AuthApiKey = "api_key";
 
   private const string FlowClientCredentials = "client_credentials";
   private const string FlowRopc = "ropc";
@@ -27,7 +26,10 @@ public static class PartnerTagMapper
         ? value
         : NotApplicable;
 
-    var tags = new List<KeyValuePair<string, string>>();
+    var tags = new List<KeyValuePair<string, string>>
+    {
+      new("PartnerID", Text(QuestionIds.ThreePlPartnerId))
+    };
 
     // Both flags are always set, as on the existing partner objects. They depend on Q11 (and Q12 for OAuth).
     // A pull partner never reaches Q11 and gets N for both: Arla makes no outbound call that needs either.
@@ -48,12 +50,13 @@ public static class PartnerTagMapper
     tags.Add(new("SubscriptionNeeded", "N"));
     tags.Add(new("OldSecretID", NotApplicable));
 
-    if (auth == AuthApiKey && byQuestion.TryGetValue(QuestionIds.ThreePlApiKeyHeader, out var header)
-                           && !string.IsNullOrWhiteSpace(header))
-      tags.Add(new("ApiKeyLabel", header));
-
     return tags;
   }
+
+  /// <summary>The SAP plant number the partner was ordered with.</summary>
+  public static string PartnerId(IEnumerable<OrderAnswer> answers) =>
+    answers.SingleOrDefault(a => a.QuestionId == QuestionIds.ThreePlPartnerId)?.Value
+    ?? throw new InvalidOperationException("The order has no PartnerID answer.");
 
   private static string OAuthModel(Dictionary<Guid, string> byQuestion) =>
     byQuestion.GetValueOrDefault(QuestionIds.ThreePlOAuthFlow) switch

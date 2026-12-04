@@ -6,7 +6,7 @@ namespace key_vault_service_worker.Clients;
 
 public class KeyVaultClient(TokenCredential credential) : IKeyVaultClient
 {
-  public async Task<SecretChange> UpsertSecretWithTags(string vaultUri, string secretName, string valueIfNew,
+  public async Task<SecretChange> UpsertSecretWithTags(string vaultUri, string secretName, string valueIfNew, string contentType,
     List<KeyValuePair<string, string>> tags)
   {
     var client = new SecretClient(new Uri(vaultUri), credential);
@@ -18,7 +18,7 @@ public class KeyVaultClient(TokenCredential credential) : IKeyVaultClient
     }
     catch (RequestFailedException ex) when (ex.Status == 404)
     {
-      return await CreateAsync(client, secretName, valueIfNew, tags);
+      return await CreateAsync(client, secretName, valueIfNew, contentType, tags);
     }
 
     // The value is left alone: it may already hold the partner's own credentials.
@@ -46,10 +46,10 @@ public class KeyVaultClient(TokenCredential credential) : IKeyVaultClient
     await client.UpdateSecretPropertiesAsync(secret.Value.Properties);
   }
 
-  private static async Task<SecretChange> CreateAsync(SecretClient client, string secretName, string value,
+  private static async Task<SecretChange> CreateAsync(SecretClient client, string secretName, string value, string contentType,
     List<KeyValuePair<string, string>> tags)
   {
-    var secret = new KeyVaultSecret(secretName, value);
+    var secret = new KeyVaultSecret(secretName, value) { Properties = { ContentType = contentType } };
     foreach (var (key, tagValue) in tags)
       secret.Properties.Tags[key] = tagValue;
 

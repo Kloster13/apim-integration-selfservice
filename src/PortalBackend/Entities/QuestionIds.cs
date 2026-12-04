@@ -6,6 +6,9 @@ public static class QuestionIds
   /// <summary>3PL Q1: What is the name of your company? The answer is stored as <see cref="Order.PartnerName"/>.</summary>
   public static readonly Guid ThreePlPartnerName = Guid.Parse("55555555-0000-0000-0000-000000000001");
 
+  /// <summary>3PL PartnerID: the SAP plant number, for example W381_3PL. Asked right after the partner name.</summary>
+  public static readonly Guid ThreePlPartnerId = Guid.Parse("55555555-0000-0000-0000-000000000016");
+
   // The answers below become tags on the partner's secret in Key Vault.
   /// <summary>3PL Q5: endpoint for Warehouse Outbound Instructions.</summary>
   public static readonly Guid ThreePlWarehouseOutboundUrl = Guid.Parse("55555555-0000-0000-0000-000000000005");
