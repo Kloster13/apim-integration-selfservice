@@ -6,6 +6,9 @@ public class KeyVaultOptions
 {
   public const string SectionName = "KeyVault";
 
+  /// <summary>Must match MaxDeliveryCount on the key-vault-service subscription.</summary>
+  public int MaxDeliveryCount { get; set; } = 5;
+
   public Dictionary<ApimEnvironmentName, ApimEnvironment> Environments { get; set; } = new();
 }
 

@@ -1,4 +1,5 @@
 ﻿using System.Text.Json;
+using Azure;
 using key_vault_service_worker.Clients;
 using Messaging;
 using Messaging.Contracts;
@@ -18,12 +19,25 @@ public class KeyVaultHandler(
   private const string ServiceName = "key-vault-service";
   private static readonly JsonSerializerOptions ResultJsonOptions = new(JsonSerializerDefaults.Web);
 
-  public async Task HandleTagRegistrationAsync(RegisterPartnerTagsMessage message, CancellationToken ct)
+  /// <param name="deliveryCount">How many times Service Bus has delivered this message, starting at 1.</param>
+  /// <exception cref="TransientStepException">
+  /// A temporary failure on a delivery that is not the last one. The caller must abandon the message so it is
+  /// delivered again. Anything already changed has been rolled back.
+  /// </exception>
+  public async Task HandleTagRegistrationAsync(RegisterPartnerTagsMessage message, int deliveryCount,
+    CancellationToken ct)
   {
     KeyVaultStepResult result;
     try
     {
       result = await RegisterTagsAsync(message);
+    }
+    catch (Exception e) when (e is not OperationCanceledException && IsTransient(e)
+                              && deliveryCount < options.Value.MaxDeliveryCount)
+    {
+      logger.LogWarning(e, "Order {OrderId}: step {Step} hit a temporary failure on delivery {Delivery} of {Max}, retrying",
+        message.OrderId, ServiceName, deliveryCount, options.Value.MaxDeliveryCount);
+      throw new TransientStepException(e);
     }
     catch (Exception e) when (e is not OperationCanceledException)
     {
@@ -96,6 +110,14 @@ public class KeyVaultHandler(
       }
     }
   }
+
+  private static bool IsTransient(Exception e) => e switch
+  {
+    RequestFailedException { Status: 408 or 429 or >= 500 } => true,
+    HttpRequestException => true,
+    TimeoutException => true,
+    _ => false
+  };
 
   private class BusinessException(string message) : Exception(message);
 }

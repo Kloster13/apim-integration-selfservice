@@ -1,8 +1,10 @@
 using System.Globalization;
+using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using apim_service.Clients;
+using Azure;
 using Messaging;
 using Messaging.Contracts;
 using Messaging.Dtos;
@@ -25,12 +27,25 @@ public class SubscriptionHandler(
   // camelCase, so results from different workers look the same
   private static readonly JsonSerializerOptions ResultJsonOptions = new(JsonSerializerDefaults.Web);
 
-  public async Task HandleCreateSubscriptionAsync(CreateSubscriptionMessage message, CancellationToken ct)
+  /// <param name="deliveryCount">How many times Service Bus has delivered this message, starting at 1.</param>
+  /// <exception cref="TransientStepException">
+  /// A temporary failure on a delivery that is not the last one. The caller must abandon the message so it is
+  /// delivered again. Anything already created has been rolled back.
+  /// </exception>
+  public async Task HandleCreateSubscriptionAsync(CreateSubscriptionMessage message, int deliveryCount,
+    CancellationToken ct)
   {
     ApimStepResult result;
     try
     {
       result = await CreateSubscriptionAsync(message);
+    }
+    catch (Exception e) when (e is not OperationCanceledException && IsTransient(e)
+                              && deliveryCount < options.Value.MaxDeliveryCount)
+    {
+      logger.LogWarning(e, "Order {OrderId}: step {Step} hit a temporary failure on delivery {Delivery} of {Max}, retrying",
+        message.OrderId, ServiceName, deliveryCount, options.Value.MaxDeliveryCount);
+      throw new TransientStepException(e);
     }
     catch (Exception e) when (e is not OperationCanceledException)
     {
@@ -155,6 +170,17 @@ public class SubscriptionHandler(
 
     return Regex.Replace(sb.ToString(), "-{2,}", "-").Trim('-');
   }
+
+  // The management client throws HttpRequestException with the status code from APIM. A missing status code means
+  // the request never got an answer (network, DNS, timeout), which is also worth another try. 4xx is not.
+  private static bool IsTransient(Exception e) => e switch
+  {
+    HttpRequestException { StatusCode: null or HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests } => true,
+    HttpRequestException { StatusCode: >= HttpStatusCode.InternalServerError } => true,
+    RequestFailedException { Status: 408 or 429 or >= 500 } => true,
+    TimeoutException => true,
+    _ => false
+  };
 
   private class BusinessException(string message) : Exception(message);
 }

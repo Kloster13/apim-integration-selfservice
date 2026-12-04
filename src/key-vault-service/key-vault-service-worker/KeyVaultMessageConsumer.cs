@@ -50,7 +50,17 @@ public class KeyVaultMessageConsumer(
           return;
         }
 
-        await handler.HandleTagRegistrationAsync(message, args.CancellationToken);
+        try
+        {
+          await handler.HandleTagRegistrationAsync(message, args.Message.DeliveryCount, args.CancellationToken);
+        }
+        catch (TransientStepException)
+        {
+          // Already logged by the handler. Abandoning makes Service Bus deliver the message again.
+          await args.AbandonMessageAsync(args.Message, cancellationToken: args.CancellationToken);
+          return;
+        }
+
         break;
       default:
         // The message is already settled by the dead-letter call, so it must not be completed as well.

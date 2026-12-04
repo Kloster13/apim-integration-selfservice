@@ -6,6 +6,10 @@ public class ApimOptions
 
 {
   public const string SectionName = "Apim";
+
+  /// <summary>Must match MaxDeliveryCount on the apim-service subscription.</summary>
+  public int MaxDeliveryCount { get; set; } = 5;
+
   public Dictionary<ApimEnvironmentName, ApimEnvironment> Environments { get; set; } = new();
 }
 
