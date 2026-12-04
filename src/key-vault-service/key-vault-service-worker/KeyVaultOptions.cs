@@ -15,4 +15,7 @@ public class KeyVaultOptions
 public class ApimEnvironment
 {
   public string VaultURI { get; set; } = "";
+
+  /// <summary>The SAP system of the environment (for example DSA, QSA or PS1). Set as the SystemID tag.</summary>
+  public string SystemID { get; set; } = "";
 }

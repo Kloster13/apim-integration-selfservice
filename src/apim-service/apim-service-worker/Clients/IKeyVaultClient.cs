@@ -2,5 +2,7 @@
 
 public interface IKeyVaultClient
 {
-  Task<string> SetSecretAsync(string vaultUri, string secretName, string secretValue);
+  /// <summary>Saves the secret with the given tags. The value is a secret: never log it.</summary>
+  Task<string> SetSecretAsync(string vaultUri, string secretName, string secretValue,
+    IReadOnlyDictionary<string, string> tags);
 }

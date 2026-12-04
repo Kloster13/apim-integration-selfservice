@@ -4,43 +4,75 @@ using Azure.Security.KeyVault.Secrets;
 
 namespace key_vault_service_worker.Clients;
 
-public class KeyVaultClient(TokenCredential credential, ILogger<KeyVaultClient> logger) : IKeyVaultClient
+public class KeyVaultClient(TokenCredential credential) : IKeyVaultClient
 {
-  public async Task<IReadOnlyDictionary<string, string>> SetSecretTags(string vaultUri, string keyName,
-    List<KeyValuePair<string, string>> tagsToSet)
+  public async Task<SecretChange> UpsertSecretWithTags(string vaultUri, string secretName, string valueIfNew,
+    List<KeyValuePair<string, string>> tags)
   {
     var client = new SecretClient(new Uri(vaultUri), credential);
+
+    KeyVaultSecret existing;
     try
     {
-      var result = await client.GetSecretAsync(keyName);
-      var previousTags = new Dictionary<string, string>(result.Value.Properties.Tags);
-
-      foreach (var tagPair in tagsToSet)
-      {
-        result.Value.Properties.Tags[tagPair.Key] = tagPair.Value;
-      }
-
-      await client.UpdateSecretPropertiesAsync(result.Value.Properties);
-      return previousTags;
+      existing = await client.GetSecretAsync(secretName);
     }
     catch (RequestFailedException ex) when (ex.Status == 404)
     {
-      logger.LogError(ex.Message);
-      throw new RequestFailedException($"{keyName} key not found in Key Vault");
+      return await CreateAsync(client, secretName, valueIfNew, tags);
     }
+
+    // The value is left alone: it may already hold the partner's own credentials.
+    var previousTags = new Dictionary<string, string>(existing.Properties.Tags);
+    await UpdateTagsAsync(client, existing.Properties, tags);
+    return new SecretChange(Created: false, previousTags);
   }
 
-  public async Task RestoreSecretTags(string vaultUri, string keyName, IReadOnlyDictionary<string, string> tags)
+  public async Task UndoSecretChange(string vaultUri, string secretName, SecretChange change)
   {
     var client = new SecretClient(new Uri(vaultUri), credential);
-    var result = await client.GetSecretAsync(keyName);
 
-    result.Value.Properties.Tags.Clear();
-    foreach (var (key, value) in tags)
+    if (change.Created)
     {
-      result.Value.Properties.Tags[key] = value;
+      // Waits for the delete, so that a redelivered message can recover the secret instead of colliding with it.
+      var delete = await client.StartDeleteSecretAsync(secretName);
+      await delete.WaitForCompletionAsync();
+      return;
     }
 
-    await client.UpdateSecretPropertiesAsync(result.Value.Properties);
+    var secret = await client.GetSecretAsync(secretName);
+    secret.Value.Properties.Tags.Clear();
+    foreach (var (key, value) in change.PreviousTags)
+      secret.Value.Properties.Tags[key] = value;
+    await client.UpdateSecretPropertiesAsync(secret.Value.Properties);
+  }
+
+  private static async Task<SecretChange> CreateAsync(SecretClient client, string secretName, string value,
+    List<KeyValuePair<string, string>> tags)
+  {
+    var secret = new KeyVaultSecret(secretName, value);
+    foreach (var (key, tagValue) in tags)
+      secret.Properties.Tags[key] = tagValue;
+
+    try
+    {
+      await client.SetSecretAsync(secret);
+    }
+    catch (RequestFailedException ex) when (ex.Status == 409 && ex.ErrorCode == "ObjectIsDeletedButRecoverable")
+    {
+      // An earlier attempt created the secret and its rollback deleted it. Soft delete keeps the name occupied.
+      var recover = await client.StartRecoverDeletedSecretAsync(secretName);
+      await recover.WaitForCompletionAsync();
+      await UpdateTagsAsync(client, recover.Value, tags);
+    }
+
+    return new SecretChange(Created: true, new Dictionary<string, string>());
+  }
+
+  private static async Task UpdateTagsAsync(SecretClient client, SecretProperties properties,
+    List<KeyValuePair<string, string>> tags)
+  {
+    foreach (var (key, value) in tags)
+      properties.Tags[key] = value;
+    await client.UpdateSecretPropertiesAsync(properties);
   }
 }

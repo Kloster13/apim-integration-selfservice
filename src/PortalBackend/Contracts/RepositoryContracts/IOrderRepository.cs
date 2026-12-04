@@ -8,5 +8,6 @@ public interface IOrderRepository
   Task<Order?> GetTrackedByIdAsync(Guid id, CancellationToken ct = default);
   Task<IReadOnlyList<Order>> GetAllAsync(CancellationToken ct = default);
   Task<Order?> GetTrackedWithStepsAsync(Guid id, CancellationToken ct = default);
+  Task<Order?> GetWithAnswersAsync(Guid id, CancellationToken ct = default);
   Task<Order> CreateOrderAsync(Order order, CancellationToken ct);
 }

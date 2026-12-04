@@ -1,11 +1,18 @@
 ﻿namespace key_vault_service_worker.Clients;
 
+/// <param name="Created">True when the secret did not exist and was created by this call.</param>
+/// <param name="PreviousTags">The tags the secret had before the call. Empty when it was created.</param>
+public record SecretChange(bool Created, IReadOnlyDictionary<string, string> PreviousTags);
+
 public interface IKeyVaultClient
 {
-  /// <summary>Sets the tags on the secret and returns the tags it had before, so the change can be undone.</summary>
-  Task<IReadOnlyDictionary<string, string>> SetSecretTags(string vaultUri, string subscriptionId,
-    List<KeyValuePair<string, string>> tagsToSet);
+  /// <summary>
+  /// Makes sure the partner secret exists and has the given tags. A missing secret is created with
+  /// <paramref name="valueIfNew"/>. An existing secret keeps its value, and the given tags are added to its tags.
+  /// </summary>
+  Task<SecretChange> UpsertSecretWithTags(string vaultUri, string secretName, string valueIfNew,
+    List<KeyValuePair<string, string>> tags);
 
-  /// <summary>Replaces the tags on the secret with exactly the given ones.</summary>
-  Task RestoreSecretTags(string vaultUri, string keyName, IReadOnlyDictionary<string, string> tags);
+  /// <summary>Undoes <see cref="UpsertSecretWithTags"/>: deletes a secret it created, or restores the old tags.</summary>
+  Task UndoSecretChange(string vaultUri, string secretName, SecretChange change);
 }

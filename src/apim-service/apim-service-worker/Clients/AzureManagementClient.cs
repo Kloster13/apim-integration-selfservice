@@ -49,10 +49,17 @@ public class AzureManagementClient(
     using var json = JsonDocument.Parse(content);
     var root = json.RootElement;
     var name = root.GetProperty("name").GetString() ?? subscriptionName;
-    var displayName = root.GetProperty("properties").GetProperty("displayName").GetString() ?? name;
+    var properties = root.GetProperty("properties");
+    var displayName = properties.GetProperty("displayName").GetString() ?? name;
+    var state = properties.TryGetProperty("state", out var stateElement) ? stateElement.GetString() : null;
+    var scope = properties.TryGetProperty("scope", out var scopeElement) ? scopeElement.GetString() : null;
+    DateTimeOffset? createdDate = properties.TryGetProperty("createdDate", out var createdElement)
+                                  && createdElement.TryGetDateTimeOffset(out var created)
+      ? created
+      : null;
 
     logger.LogInformation("Created APIM subscription {Name} in {Service}", name, serviceName);
-    return new CreatedSubscription(name, displayName);
+    return new CreatedSubscription(name, displayName, state ?? "active", createdDate, scope ?? "");
   }
 
   public async Task<bool> SubscriptionExists(string azureSubscriptionId, string resourceGroupName, string serviceName,

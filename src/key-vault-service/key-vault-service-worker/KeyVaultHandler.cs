@@ -17,6 +17,9 @@ public class KeyVaultHandler(
   ILogger<KeyVaultHandler> logger)
 {
   private const string ServiceName = "key-vault-service";
+
+  // The partner's own credentials are not collected (US13), so a new secret starts with a placeholder.
+  private const string PlaceholderSecretValue = "PROVIDE_CLIENT_SECRET_HERE";
   private static readonly JsonSerializerOptions ResultJsonOptions = new(JsonSerializerDefaults.Web);
 
   /// <param name="deliveryCount">How many times Service Bus has delivered this message, starting at 1.</param>
@@ -67,19 +70,25 @@ public class KeyVaultHandler(
     {
       if (!options.Value.Environments.TryGetValue(env, out var config))
         throw new BusinessException($"APIM environment '{env}' is not configured.");
-      targets.Add((env, config, $"{message.ApimSubscriptionName}-{env}"));
+      // The partner secret is named after the subscription. The APIM key secret has the environment as a suffix,
+      // so the two never share a name when they sit in the same vault.
+      targets.Add((env, config, message.ApimSubscriptionName));
     }
 
-    // 2) Set the tags. If one environment fails, the ones already changed get their old tags back.
-    var changed = new List<(ApimEnvironmentName Env, ApimEnvironment Config, string KeyName,
-      IReadOnlyDictionary<string, string> PreviousTags)>();
+    // 2) Create or tag the partner secret. If one environment fails, the ones already changed are undone.
+    var changed = new List<(ApimEnvironmentName Env, ApimEnvironment Config, string KeyName, SecretChange Change)>();
     try
     {
       foreach (var (env, config, keyName) in targets)
       {
-        var previousTags = await keyVaultClient.SetSecretTags(config.VaultURI, keyName, message.Tags);
-        changed.Add((env, config, keyName, previousTags));
-        toReturn.Results.Add(new KeyVaultResult(env, keyName, message.Tags));
+        // SystemID belongs to the environment, so it comes from this worker's config and not from the order.
+        var tags = new List<KeyValuePair<string, string>>(message.Tags);
+        if (!string.IsNullOrWhiteSpace(config.SystemID))
+          tags.Add(new KeyValuePair<string, string>("SystemID", config.SystemID));
+
+        var change = await keyVaultClient.UpsertSecretWithTags(config.VaultURI, keyName, PlaceholderSecretValue, tags);
+        changed.Add((env, config, keyName, change));
+        toReturn.Results.Add(new KeyVaultResult(env, keyName, tags));
       }
     }
     catch
@@ -92,20 +101,20 @@ public class KeyVaultHandler(
   }
 
   private async Task RollbackAsync(
-    List<(ApimEnvironmentName Env, ApimEnvironment Config, string KeyName,
-      IReadOnlyDictionary<string, string> PreviousTags)> changed, Guid orderId)
+    List<(ApimEnvironmentName Env, ApimEnvironment Config, string KeyName, SecretChange Change)> changed,
+    Guid orderId)
   {
-    foreach (var (env, config, keyName, previousTags) in changed)
+    foreach (var (env, config, keyName, change) in changed)
     {
       try
       {
-        await keyVaultClient.RestoreSecretTags(config.VaultURI, keyName, previousTags);
+        await keyVaultClient.UndoSecretChange(config.VaultURI, keyName, change);
       }
       catch (Exception e)
       {
-        // Must not hide the original error. The tags need manual cleanup, so make that visible.
+        // Must not hide the original error. The secret needs manual cleanup, so make that visible.
         logger.LogError(e,
-          "Order {OrderId}: rollback failed, tags on secret {KeyName} must be restored manually in environment {Env}",
+          "Order {OrderId}: rollback failed, secret {KeyName} must be cleaned up manually in environment {Env}",
           orderId, keyName, env);
       }
     }

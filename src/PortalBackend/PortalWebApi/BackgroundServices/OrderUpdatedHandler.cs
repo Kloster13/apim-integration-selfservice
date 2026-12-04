@@ -52,7 +52,7 @@ public class OrderUpdatedHandler(
     IStepDispatcher? dispatcher = (completed.ServiceName, nextService) switch
     {
       ("apim-service", "key-vault-service") when completed.Result is not null
-        => new KeyVaultStepStrategy(),
+        => new KeyVaultStepStrategy(orderService),
       _ => null
     };
 

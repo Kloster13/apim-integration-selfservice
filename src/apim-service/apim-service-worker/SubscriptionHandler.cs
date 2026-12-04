@@ -112,7 +112,7 @@ public class SubscriptionHandler(
         var secretName = $"{subscriptionName}-{env.ToString()}";
         var primaryKey =
           await azureClient.GetPrimaryKey(config.AzureSubscriptionId, config.ResourceGroupName, config.ServiceName, subscriptionName);
-        await keyVaultClient.SetSecretAsync(config.VaultURI, secretName, primaryKey);
+        await keyVaultClient.SetSecretAsync(config.VaultURI, secretName, primaryKey, BuildSecretTags(created, productId));
 
         toReturn.Results.Add(new ApimSubscriptionResult(env, created.Name, created.DisplayName, productId));
       }
@@ -124,6 +124,27 @@ public class SubscriptionHandler(
     }
 
     return toReturn;
+  }
+
+  // The tags the existing APIM secrets carry. Owner is not set: the subscription is created without an owner.
+  private static Dictionary<string, string> BuildSecretTags(CreatedSubscription created, string productId)
+  {
+    var tags = new Dictionary<string, string>
+    {
+      ["IsRelevant"] = "Y",
+      ["DaystoExpire"] = "365",
+      ["SubscriptionState"] = char.ToUpperInvariant(created.State[0]) + created.State[1..],
+      ["DisplayName"] = created.DisplayName,
+      ["ProductId"] = productId
+    };
+
+    if (!string.IsNullOrWhiteSpace(created.Scope))
+      tags["Scope"] = created.Scope;
+    if (created.CreatedDate is { } createdDate)
+      tags["SubscriptionCreatedDate"] =
+        createdDate.UtcDateTime.ToString("MM/dd/yyyy HH:mm:ss", CultureInfo.InvariantCulture);
+
+    return tags;
   }
 
   private async Task RollbackAsync(

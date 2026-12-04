@@ -16,4 +16,4 @@ public interface IAzureManagementClient
 }
 
 /// <summary>The APIM subscription as Azure returned it after creation.</summary>
-public record CreatedSubscription(string Name, string DisplayName);
+public record CreatedSubscription(string Name, string DisplayName, string State, DateTimeOffset? CreatedDate, string Scope);

@@ -195,27 +195,27 @@ internal static class SeedIds
   /// <summary>Q4: How should Arla send messages to you? (Push/Pull)</summary>
   public static readonly Guid ThreePlQ4 = Guid.Parse("55555555-0000-0000-0000-000000000004");
   /// <summary>Q5: Endpoint for Warehouse Outbound Instructions.</summary>
-  public static readonly Guid ThreePlQ5 = Guid.Parse("55555555-0000-0000-0000-000000000005");
+  public static readonly Guid ThreePlQ5 = QuestionIds.ThreePlWarehouseOutboundUrl;
   /// <summary>Q6: Endpoint for Despatch Advice.</summary>
-  public static readonly Guid ThreePlQ6 = Guid.Parse("55555555-0000-0000-0000-000000000006");
+  public static readonly Guid ThreePlQ6 = QuestionIds.ThreePlDespatchAdviceUrl;
   /// <summary>Q7: Do you want to receive Item Data Notifications?</summary>
   public static readonly Guid ThreePlQ7 = Guid.Parse("55555555-0000-0000-0000-000000000007");
   /// <summary>Q8: Endpoint for Item Data Notifications.</summary>
-  public static readonly Guid ThreePlQ8 = Guid.Parse("55555555-0000-0000-0000-000000000008");
+  public static readonly Guid ThreePlQ8 = QuestionIds.ThreePlItemDataUrl;
   /// <summary>Q9: Do you want to receive Order Messages?</summary>
   public static readonly Guid ThreePlQ9 = Guid.Parse("55555555-0000-0000-0000-000000000009");
   /// <summary>Q10: Endpoint for Order Messages.</summary>
-  public static readonly Guid ThreePlQ10 = Guid.Parse("55555555-0000-0000-0000-000000000010");
+  public static readonly Guid ThreePlQ10 = QuestionIds.ThreePlOrderMessageUrl;
   /// <summary>Q11: How should Arla authenticate when calling your endpoints?</summary>
-  public static readonly Guid ThreePlQ11 = Guid.Parse("55555555-0000-0000-0000-000000000011");
+  public static readonly Guid ThreePlQ11 = QuestionIds.ThreePlAuthentication;
   /// <summary>Q12: Which OAuth flow do you use?</summary>
-  public static readonly Guid ThreePlQ12 = Guid.Parse("55555555-0000-0000-0000-000000000012");
+  public static readonly Guid ThreePlQ12 = QuestionIds.ThreePlOAuthFlow;
   /// <summary>Q13: What is your token URL?</summary>
-  public static readonly Guid ThreePlQ13 = Guid.Parse("55555555-0000-0000-0000-000000000013");
+  public static readonly Guid ThreePlQ13 = QuestionIds.ThreePlTokenUrl;
   /// <summary>Q14: What is your OAuth client ID?</summary>
-  public static readonly Guid ThreePlQ14 = Guid.Parse("55555555-0000-0000-0000-000000000014");
+  public static readonly Guid ThreePlQ14 = QuestionIds.ThreePlClientId;
   /// <summary>Q15: What is the name of the API key header?</summary>
-  public static readonly Guid ThreePlQ15 = Guid.Parse("55555555-0000-0000-0000-000000000015");
+  public static readonly Guid ThreePlQ15 = QuestionIds.ThreePlApiKeyHeader;
 
   // 3PL answer options
   /// <summary>Q2 answer: Yes.</summary>
