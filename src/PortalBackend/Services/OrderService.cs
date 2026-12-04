@@ -36,7 +36,7 @@ public class OrderService(
   IUnitOfWork uow,
   IOrderMessagePublisher messagePublisher)
 {
-  private const int MaxPartnerNameLength = 200; // matches the column length
+  private const int MaxPartnerNameLength = 200;
 
   public async Task<OrderConfirmationResponse> CreateOrderAsync(CreateOrderRequest request,
     CancellationToken ct = default)
