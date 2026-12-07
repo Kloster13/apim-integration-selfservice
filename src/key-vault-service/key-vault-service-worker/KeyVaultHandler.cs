@@ -46,10 +46,12 @@ public class KeyVaultHandler(
     {
       // Every failure is reported to the portal as StepFailed, so the order does not hang in InProgress.
       // Cancellation is left out: it means the worker is shutting down, not that the step failed.
-      logger.LogError(e, "Order {OrderId}: step {Step} failed", message.OrderId, ServiceName);
+      // The technical text stays in the log. The portal only gets a code and a text written in advance.
+      var (code, userMessage) = StepFailure.Classify(e, IsTransient(e));
+      logger.LogError(e, "Order {OrderId}: step {Step} failed with {ErrorCode}", message.OrderId, ServiceName, code);
       await publisher.PublishAsync(ServiceBusPublisher.EventTypes.StepFailed,
         new OrderStepUpdated(message.OrderId, message.RequestedBy, ServiceName, Succeeded: false,
-          ErrorMessage: e.Message), ct: ct);
+          ErrorCode: code, UserMessage: userMessage), ct: ct);
       return;
     }
 
@@ -69,7 +71,8 @@ public class KeyVaultHandler(
     foreach (var env in message.Environments)
     {
       if (!options.Value.Environments.TryGetValue(env, out var config))
-        throw new BusinessException($"APIM environment '{env}' is not configured.");
+        throw new StepException(StepErrorCodes.ConfigMissing, StepErrorMessages.ConfigMissing,
+          $"APIM environment '{env}' is not configured.");
       // The partner secret is named after the subscription. The APIM key secret has the environment as a suffix,
       // so the two never share a name when they sit in the same vault.
       targets.Add((env, config, message.ApimSubscriptionName));
@@ -131,6 +134,4 @@ public class KeyVaultHandler(
     TimeoutException => true,
     _ => false
   };
-
-  private class BusinessException(string message) : Exception(message);
 }

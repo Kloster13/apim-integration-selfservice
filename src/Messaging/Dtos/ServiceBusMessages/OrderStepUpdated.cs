@@ -12,4 +12,5 @@ public record OrderStepUpdated(
   string ServiceName,
   bool Succeeded,
   JsonElement? Result = null,
-  string? ErrorMessage = null);
+  string? ErrorCode = null,
+  string? UserMessage = null);

@@ -116,7 +116,8 @@ public class OrderService(
 
     step.Status = target;
     step.Result = message.Result?.GetRawText();
-    step.ErrorMessage = message.ErrorMessage;
+    step.ErrorCode = message.ErrorCode;
+    step.UserMessage = message.UserMessage;
     step.UpdatedAt = DateTimeOffset.UtcNow;
 
     StepUpdateResult result;

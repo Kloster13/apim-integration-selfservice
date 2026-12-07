@@ -163,7 +163,8 @@ public class KeyVaultHandlerTests
     Assert.Equal(message.RequestedBy, update.RequestedBy);
     Assert.Equal("key-vault-service", update.ServiceName);
     Assert.True(update.Succeeded);
-    Assert.Null(update.ErrorMessage);
+    Assert.Null(update.ErrorCode);
+    Assert.Null(update.UserMessage);
 
     var result = update.Result!.Value.Deserialize<KeyVaultStepResult>(new JsonSerializerOptions(JsonSerializerDefaults.Web));
     var entry = Assert.Single(result!.Results);
@@ -214,8 +215,8 @@ public class KeyVaultHandlerTests
     keyVault.VerifyNoOtherCalls();
     var update = SinglePublished(ServiceBusPublisher.EventTypes.StepFailed);
     Assert.False(update.Succeeded);
-    Assert.Contains("DEV", update.ErrorMessage);
-    Assert.Contains("not configured", update.ErrorMessage);
+    Assert.Equal(StepErrorCodes.ConfigMissing, update.ErrorCode);
+    Assert.DoesNotContain("DEV", update.UserMessage);
   }
 
   [Fact]
@@ -231,7 +232,7 @@ public class KeyVaultHandlerTests
   // ---------- permanent failures ----------
 
   [Fact]
-  public async Task PermanentFailure_PublishesStepFailedWithTheErrorMessage()
+  public async Task PermanentFailure_PublishesStepFailedWithAGenericCodeAndText()
   {
     SetupUpsertThrows(SbVault, new RequestFailedException(403, "Forbidden: no access to secrets"));
     var message = Message();
@@ -243,7 +244,9 @@ public class KeyVaultHandlerTests
     Assert.Equal("key-vault-service", update.ServiceName);
     Assert.False(update.Succeeded);
     Assert.Null(update.Result);
-    Assert.Equal("Forbidden: no access to secrets", update.ErrorMessage);
+    Assert.Equal(StepErrorCodes.Unexpected, update.ErrorCode);
+    Assert.Equal(StepErrorMessages.Unexpected, update.UserMessage);
+    Assert.DoesNotContain("no access", update.UserMessage);
   }
 
   [Theory]
@@ -266,7 +269,8 @@ public class KeyVaultHandlerTests
     await CreateHandler().HandleTagRegistrationAsync(Message(), 1, CancellationToken.None);
 
     var update = SinglePublished(ServiceBusPublisher.EventTypes.StepFailed);
-    Assert.Equal("Something is wrong", update.ErrorMessage);
+    Assert.Equal(StepErrorCodes.Unexpected, update.ErrorCode);
+    Assert.DoesNotContain("Something is wrong", update.UserMessage);
   }
 
   // ---------- rollback ----------
@@ -285,7 +289,7 @@ public class KeyVaultHandlerTests
     keyVault.Verify(k => k.UndoSecretChange(SbVault, "3pl-acme", firstChange), Times.Once);
     keyVault.Verify(k => k.UndoSecretChange(QaVault, It.IsAny<string>(), It.IsAny<SecretChange>()), Times.Never);
     var update = SinglePublished(ServiceBusPublisher.EventTypes.StepFailed);
-    Assert.Equal("Forbidden", update.ErrorMessage);
+    Assert.Equal(StepErrorCodes.Unexpected, update.ErrorCode);
   }
 
   [Fact]
@@ -314,7 +318,8 @@ public class KeyVaultHandlerTests
       Message([ApimEnvironmentName.SB, ApimEnvironmentName.QA]), 1, CancellationToken.None);
 
     var update = SinglePublished(ServiceBusPublisher.EventTypes.StepFailed);
-    Assert.Equal("Original error", update.ErrorMessage);
+    Assert.Equal(StepErrorCodes.Unexpected, update.ErrorCode);
+    Assert.DoesNotContain("Original error", update.UserMessage);
   }
 
   [Fact]
@@ -369,7 +374,8 @@ public class KeyVaultHandlerTests
 
     var update = SinglePublished(ServiceBusPublisher.EventTypes.StepFailed);
     Assert.False(update.Succeeded);
-    Assert.Equal(failure.Message, update.ErrorMessage);
+    Assert.Equal(StepErrorCodes.TemporaryFailure, update.ErrorCode);
+    Assert.Equal(StepErrorMessages.TemporaryFailure, update.UserMessage);
   }
 
   [Fact]

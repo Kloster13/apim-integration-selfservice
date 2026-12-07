@@ -195,7 +195,8 @@ public class SubscriptionHandlerTests
     Assert.Equal(message.RequestedBy, update.RequestedBy);
     Assert.Equal("apim-service", update.ServiceName);
     Assert.True(update.Succeeded);
-    Assert.Null(update.ErrorMessage);
+    Assert.Null(update.ErrorCode);
+    Assert.Null(update.UserMessage);
 
     var result = update.Result!.Value.Deserialize<ApimStepResult>(new JsonSerializerOptions(JsonSerializerDefaults.Web));
     Assert.Collection(result!.Results,
@@ -305,7 +306,8 @@ public class SubscriptionHandlerTests
     await CreateHandler().HandleCreateSubscriptionAsync(Message(partnerName: partner), 1, CancellationToken.None);
 
     var update = SinglePublished(ServiceBusPublisher.EventTypes.StepFailed);
-    Assert.Contains("cannot be turned into a valid subscription id", update.ErrorMessage);
+    Assert.Equal(StepErrorCodes.InvalidPartnerName, update.ErrorCode);
+    Assert.Equal(StepErrorMessages.InvalidPartnerName, update.UserMessage);
     Assert.Empty(calls);
   }
 
@@ -399,8 +401,9 @@ public class SubscriptionHandlerTests
       Message([ApimEnvironmentName.SB, ApimEnvironmentName.PROD]), 1, CancellationToken.None);
 
     var update = SinglePublished(ServiceBusPublisher.EventTypes.StepFailed);
-    Assert.Contains("PROD", update.ErrorMessage);
-    Assert.Contains("not configured", update.ErrorMessage);
+    Assert.Equal(StepErrorCodes.ConfigMissing, update.ErrorCode);
+    Assert.DoesNotContain("PROD", update.UserMessage);
+    Assert.Equal(StepErrorMessages.ConfigMissing, update.UserMessage);
     Assert.Empty(calls);
   }
 
@@ -423,18 +426,19 @@ public class SubscriptionHandlerTests
     await CreateHandler().HandleCreateSubscriptionAsync(Message(), 1, CancellationToken.None);
 
     var update = SinglePublished(ServiceBusPublisher.EventTypes.StepFailed);
-    Assert.Contains("not configured", update.ErrorMessage);
+    Assert.Equal(StepErrorCodes.ConfigMissing, update.ErrorCode);
     Assert.Empty(calls);
   }
 
   [Fact]
-  public async Task MissingProduct_FailsTheStepAndNamesIntegrationAndEnvironment()
+  public async Task MissingProduct_FailsTheStepWithoutNamingIntegrationOrEnvironment()
   {
     await CreateHandler().HandleCreateSubscriptionAsync(Message(integrationName: "REST API"), 1, CancellationToken.None);
 
     var update = SinglePublished(ServiceBusPublisher.EventTypes.StepFailed);
-    Assert.Contains("REST API", update.ErrorMessage);
-    Assert.Contains("SB", update.ErrorMessage);
+    Assert.Equal(StepErrorCodes.ConfigMissing, update.ErrorCode);
+    Assert.DoesNotContain("REST API", update.UserMessage);
+    Assert.DoesNotContain("SB", update.UserMessage);
     Assert.Empty(calls);
   }
 
@@ -470,9 +474,9 @@ public class SubscriptionHandlerTests
     await CreateHandler().HandleCreateSubscriptionAsync(Message(), 1, CancellationToken.None);
 
     var update = SinglePublished(ServiceBusPublisher.EventTypes.StepFailed);
-    Assert.Contains("3pl-acme-logistics", update.ErrorMessage);
-    Assert.Contains("already exists", update.ErrorMessage);
-    Assert.Contains("SB", update.ErrorMessage);
+    Assert.Equal(StepErrorCodes.AlreadyExists, update.ErrorCode);
+    Assert.DoesNotContain("3pl-acme-logistics", update.UserMessage);
+    Assert.DoesNotContain("SB", update.UserMessage);
     azure.Verify(a => a.CreateSubscription(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
       It.IsAny<string>(), It.IsAny<string>()), Times.Never);
   }
@@ -485,7 +489,7 @@ public class SubscriptionHandlerTests
     await CreateHandler().HandleCreateSubscriptionAsync(Message(BothEnvironments), 1, CancellationToken.None);
 
     var update = SinglePublished(ServiceBusPublisher.EventTypes.StepFailed);
-    Assert.Contains("QA", update.ErrorMessage);
+    Assert.Equal(StepErrorCodes.AlreadyExists, update.ErrorCode);
     Assert.DoesNotContain(calls, c => c.StartsWith("create:"));
     Assert.DoesNotContain(calls, c => c.StartsWith("delete:"));
   }
@@ -505,7 +509,7 @@ public class SubscriptionHandlerTests
   // ---------- permanent failures ----------
 
   [Fact]
-  public async Task PermanentFailure_PublishesStepFailedWithTheErrorMessage()
+  public async Task PermanentFailure_PublishesStepFailedWithAGenericCodeAndText()
   {
     SetupCreateThrows("apim-sb", new HttpRequestException("Forbidden", null, HttpStatusCode.Forbidden));
     var message = Message();
@@ -517,7 +521,9 @@ public class SubscriptionHandlerTests
     Assert.Equal("apim-service", update.ServiceName);
     Assert.False(update.Succeeded);
     Assert.Null(update.Result);
-    Assert.Equal("Forbidden", update.ErrorMessage);
+    Assert.Equal(StepErrorCodes.Unexpected, update.ErrorCode);
+    Assert.Equal(StepErrorMessages.Unexpected, update.UserMessage);
+    Assert.DoesNotContain("Forbidden", update.UserMessage);
   }
 
   [Theory]
@@ -540,18 +546,19 @@ public class SubscriptionHandlerTests
     await CreateHandler().HandleCreateSubscriptionAsync(Message(), 1, CancellationToken.None);
 
     var update = SinglePublished(ServiceBusPublisher.EventTypes.StepFailed);
-    Assert.Equal("Something is wrong", update.ErrorMessage);
+    Assert.Equal(StepErrorCodes.Unexpected, update.ErrorCode);
+    Assert.DoesNotContain("Something is wrong", update.UserMessage);
   }
 
   [Fact]
-  public async Task Failure_NeverPutsTheKeyInTheErrorMessage()
+  public async Task Failure_NeverPutsTheKeyInTheUserMessage()
   {
     SetupSetSecretThrows(SbVault, new InvalidOperationException("Could not save the secret"));
 
     await CreateHandler().HandleCreateSubscriptionAsync(Message(), 1, CancellationToken.None);
 
     var update = SinglePublished(ServiceBusPublisher.EventTypes.StepFailed);
-    Assert.DoesNotContain(PrimaryKey, update.ErrorMessage);
+    Assert.DoesNotContain(PrimaryKey, update.UserMessage);
   }
 
   // ---------- rollback ----------
@@ -567,7 +574,7 @@ public class SubscriptionHandlerTests
     azure.Verify(a => a.DeleteSubscription("sub-qa", It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()),
       Times.Never);
     var update = SinglePublished(ServiceBusPublisher.EventTypes.StepFailed);
-    Assert.Equal("Forbidden", update.ErrorMessage);
+    Assert.Equal(StepErrorCodes.Unexpected, update.ErrorCode);
   }
 
   [Fact]
@@ -622,7 +629,8 @@ public class SubscriptionHandlerTests
     await CreateHandler().HandleCreateSubscriptionAsync(Message(BothEnvironments), 1, CancellationToken.None);
 
     var update = SinglePublished(ServiceBusPublisher.EventTypes.StepFailed);
-    Assert.Equal("Original error", update.ErrorMessage);
+    Assert.Equal(StepErrorCodes.Unexpected, update.ErrorCode);
+    Assert.DoesNotContain("Original error", update.UserMessage);
   }
 
   [Fact]
@@ -678,7 +686,8 @@ public class SubscriptionHandlerTests
 
     var update = SinglePublished(ServiceBusPublisher.EventTypes.StepFailed);
     Assert.False(update.Succeeded);
-    Assert.Equal(failure.Message, update.ErrorMessage);
+    Assert.Equal(StepErrorCodes.TemporaryFailure, update.ErrorCode);
+    Assert.Equal(StepErrorMessages.TemporaryFailure, update.UserMessage);
   }
 
   [Fact]

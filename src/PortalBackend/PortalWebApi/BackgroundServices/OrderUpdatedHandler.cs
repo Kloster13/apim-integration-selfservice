@@ -30,8 +30,13 @@ public class OrderUpdatedHandler(
         await DispatchNextStepAsync(message, result.NextServiceName, ct);
         break;
       case StepUpdateOutcome.OrderFailed:
-        logger.LogWarning("Order {OrderId} failed at step {Step}: {Error}",
-          message.OrderId, message.ServiceName, message.ErrorMessage);
+        var errorCode = message.ErrorCode ?? StepErrorCodes.Unexpected;
+        var userMessage = message.UserMessage ?? StepErrorMessages.Unexpected;
+        logger.LogWarning("Order {OrderId} failed at step {Step}: {ErrorCode}",
+          message.OrderId, message.ServiceName, errorCode);
+        await publisher.PublishAsync(ServiceBusPublisher.EventTypes.OrderFailed,
+          new OrderFailedMessage(message.OrderId, message.RequestedBy, message.ServiceName, errorCode, userMessage),
+          ct: ct);
         break;
       case StepUpdateOutcome.OrderCompleted:
         await publisher.PublishAsync(ServiceBusPublisher.EventTypes.OrderCompleted,

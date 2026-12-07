@@ -31,7 +31,6 @@ public static class PartnerTagMapper
       new("PartnerID", Text(QuestionIds.ThreePlPartnerId))
     };
 
-    // Both flags are always set, as on the existing partner objects. They depend on Q11 (and Q12 for OAuth).
     // A pull partner never reaches Q11 and gets N for both: Arla makes no outbound call that needs either.
     byQuestion.TryGetValue(QuestionIds.ThreePlAuthentication, out var auth);
     tags.Add(new("SecurityModelOauth", auth == AuthOAuth ? OAuthModel(byQuestion) : "N"));

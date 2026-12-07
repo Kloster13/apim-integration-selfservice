@@ -51,10 +51,12 @@ public class SubscriptionHandler(
     {
       // Every failure is reported to the portal as StepFailed, so the order does not hang in InProgress.
       // Cancellation is left out: it means the worker is shutting down, not that the step failed.
-      logger.LogError(e, "Order {OrderId}: step {Step} failed", message.OrderId, ServiceName);
+      // The technical text stays in the log. The portal only gets a code and a text written in advance.
+      var (code, userMessage) = StepFailure.Classify(e, IsTransient(e));
+      logger.LogError(e, "Order {OrderId}: step {Step} failed with {ErrorCode}", message.OrderId, ServiceName, code);
       await publisher.PublishAsync(ServiceBusPublisher.EventTypes.StepFailed,
         new OrderStepUpdated(message.OrderId, message.RequestedBy, ServiceName, Succeeded: false,
-          ErrorMessage: e.Message), ct: ct);
+          ErrorCode: code, UserMessage: userMessage), ct: ct);
       return;
     }
 
@@ -75,11 +77,12 @@ public class SubscriptionHandler(
     foreach (var env in message.Environments)
     {
       if (!options.Value.Environments.TryGetValue(env, out var config) || !config.IsComplete)
-        throw new BusinessException($"APIM environment '{env}' is not configured.");
+        throw new StepException(StepErrorCodes.ConfigMissing, StepErrorMessages.ConfigMissing,
+          $"APIM environment '{env}' is not configured.");
 
       if (!config.Products.TryGetValue(message.IntegrationName, out var productId)
           || string.IsNullOrWhiteSpace(productId))
-        throw new BusinessException(
+        throw new StepException(StepErrorCodes.ConfigMissing, StepErrorMessages.ConfigMissing,
           $"No APIM product configured for integration '{message.IntegrationName}' in environment '{env}'.");
 
       targets.Add((env, config, productId));
@@ -90,7 +93,8 @@ public class SubscriptionHandler(
     {
       if (await azureClient.SubscriptionExists(config.AzureSubscriptionId, config.ResourceGroupName, config.ServiceName,
             subscriptionName))
-        throw new BusinessException($"APIM subscription '{subscriptionName}' already exists in environment '{env}'.");
+        throw new StepException(StepErrorCodes.AlreadyExists, StepErrorMessages.AlreadyExists,
+          $"APIM subscription '{subscriptionName}' already exists in environment '{env}'.");
     }
 
     // 3) Create. If one environment fails, the ones already created are removed again.
@@ -170,7 +174,8 @@ public class SubscriptionHandler(
   {
     var partner = Slugify(partnerName);
     if (partner.Length == 0)
-      throw new BusinessException($"Partner name '{partnerName}' cannot be turned into a valid subscription id.");
+      throw new StepException(StepErrorCodes.InvalidPartnerName, StepErrorMessages.InvalidPartnerName,
+        $"Partner name '{partnerName}' cannot be turned into a valid subscription id.");
 
     var subscriptionName = $"{Slugify(integrationName)}-{partner}".Trim('-');
     return subscriptionName.Length > MaxSubscriptionNameLength ? subscriptionName[..MaxSubscriptionNameLength].TrimEnd('-') : subscriptionName;
@@ -202,6 +207,4 @@ public class SubscriptionHandler(
     TimeoutException => true,
     _ => false
   };
-
-  private class BusinessException(string message) : Exception(message);
 }
