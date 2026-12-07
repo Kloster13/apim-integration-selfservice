@@ -22,6 +22,7 @@ public class ServiceBusPublisher : IOrderMessagePublisher
     public const string StepFailed = "StepFailed";
     public const string CreateSubscription = "CreateSubscription";
     public const string RegisterPartnerTags = "RegisterPartnerTags";
+    public const string CreateEntraIdAccess = "CreateEntraIdAccess";
     
   }
 

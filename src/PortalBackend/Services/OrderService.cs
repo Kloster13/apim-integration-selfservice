@@ -96,6 +96,25 @@ public class OrderService(
     return new PartnerConfig(PartnerTagMapper.PartnerId(order.Answers), PartnerTagMapper.Build(order.Answers));
   }
 
+  /// <summary>
+  /// The stored result of a completed step, read from the database. A step that needs something from an earlier
+  /// step asks for it here, so it does not depend on which step finished last.
+  /// </summary>
+  public async Task<T> GetStepResultAsync<T>(Guid orderId, string serviceName, CancellationToken ct = default)
+  {
+    var order = await orderRepo.GetWithStepsAsync(orderId, ct)
+                ?? throw new NotFoundException($"Order {orderId} not found");
+    var step = order.Steps.FirstOrDefault(s => s.ServiceName == serviceName)
+               ?? throw new NotFoundException($"Order {orderId} has no step '{serviceName}'");
+
+    if (step.Status != StepStatus.Completed || string.IsNullOrWhiteSpace(step.Result))
+      throw new InvalidOperationException(
+        $"Order {orderId}: step '{serviceName}' has no stored result (status {step.Status}).");
+
+    return JsonSerializer.Deserialize<T>(step.Result, new JsonSerializerOptions(JsonSerializerDefaults.Web))
+           ?? throw new InvalidOperationException($"Order {orderId}: result of step '{serviceName}' is empty.");
+  }
+
   public async Task<Order?> GetOrderInfoAsync(Guid orderId, CancellationToken ct = default)
   {
     return await orderRepo.GetByIdAsync(orderId, ct);
@@ -188,8 +207,7 @@ public class OrderService(
   private void Add3PLOrderSteps(Order order)
   {
     order.Steps.Add(CreateOrderStep("apim-service", order, 1));
-    // TODO Activate when implemented and change order to entra-key 
-    //order.Steps.Add(CreateOrderStep("entra-id-service", order, 2));
-    order.Steps.Add(CreateOrderStep("key-vault-service", order, 2));
+    order.Steps.Add(CreateOrderStep("entra-id-service", order, 2));
+    order.Steps.Add(CreateOrderStep("key-vault-service", order, 3));
   }
 }

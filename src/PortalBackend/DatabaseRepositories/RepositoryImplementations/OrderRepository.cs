@@ -20,6 +20,9 @@ public class OrderRepository(AppDbContext context) : IOrderRepository
   public Task<Order?> GetTrackedWithStepsAsync(Guid id, CancellationToken ct = default) =>
     context.Orders.Include(x => x.IntegrationType).Include(x => x.Steps).FirstOrDefaultAsync(x => x.Id == id, ct);
 
+  public Task<Order?> GetWithStepsAsync(Guid id, CancellationToken ct = default) =>
+    context.Orders.AsNoTracking().Include(x => x.Steps).FirstOrDefaultAsync(x => x.Id == id, ct);
+
   public Task<Order?> GetWithAnswersAsync(Guid id, CancellationToken ct = default) =>
     context.Orders.AsNoTracking().Include(x => x.Answers).FirstOrDefaultAsync(x => x.Id == id, ct);
 

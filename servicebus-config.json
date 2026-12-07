@@ -54,6 +54,27 @@
                 ]
               },
               {
+                "Name": "sbts-entra-id-service",
+                "Properties": {
+                  "DeadLetteringOnMessageExpiration": true,
+                  "MaxDeliveryCount": 5,
+                  "LockDuration": "PT2M"
+                },
+                "Rules": [
+                  {
+                    "Name": "entra-id-subscription",
+                    "Properties": {
+                      "FilterType": "Correlation",
+                      "CorrelationFilter": {
+                        "Properties": {
+                          "EventType": "CreateEntraIdAccess"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
                 "Name": "sbts-portal-service",
                 "Properties": {
                   "DeadLetteringOnMessageExpiration": true,

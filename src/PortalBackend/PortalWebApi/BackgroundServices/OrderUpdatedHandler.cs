@@ -53,11 +53,11 @@ public class OrderUpdatedHandler(
         completed.OrderId, completed.ServiceName);
       return;
     }
-
-    IStepDispatcher? dispatcher = (completed.ServiceName, nextService) switch
+    
+    IStepDispatcher? dispatcher = nextService switch
     {
-      ("apim-service", "key-vault-service") when completed.Result is not null
-        => new KeyVaultStepStrategy(orderService),
+      "entra-id-service"=>new CreateEntraIdAccessStrategy(orderService),
+      "key-vault-service" => new RegisterPartnerTagsStrategy(orderService),
       _ => null
     };
 

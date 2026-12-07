@@ -1,5 +1,4 @@
-﻿using System.Text.Json;
-using Messaging;
+﻿using Messaging;
 using Messaging.Contracts;
 using Messaging.Dtos.ServiceBusMessages;
 using Messaging.Dtos.StepResults;
@@ -7,12 +6,14 @@ using Services;
 
 namespace PortalWebApi.BackgroundServices.NextStepStrategy;
 
-public class KeyVaultStepStrategy(OrderService orderService) : IStepDispatcher
+public class RegisterPartnerTagsStrategy(OrderService orderService) : IStepDispatcher
 {
-  public async Task DispatchNextStepAsync(IOrderMessagePublisher publisher,OrderStepUpdated completed, string nextService, CancellationToken ct)
+  public async Task DispatchNextStepAsync(IOrderMessagePublisher publisher, OrderStepUpdated completed,
+    string nextService, CancellationToken ct)
   {
-    var apim = completed.Result?.Deserialize<ApimStepResult>(new JsonSerializerOptions(JsonSerializerDefaults.Web));
-    if (apim is null || apim.Results.Count == 0) return;
+    var apim = await orderService.GetStepResultAsync<ApimStepResult>(completed.OrderId, "apim-service", ct);
+    if (apim.Results.Count == 0)
+      throw new InvalidOperationException($"Order {completed.OrderId}: the APIM step returned no subscriptions.");
 
     var partner = await orderService.GetPartnerConfigAsync(completed.OrderId, ct);
 

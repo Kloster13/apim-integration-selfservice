@@ -1,0 +1,23 @@
+﻿using Contracts.Exceptions;
+using Messaging;
+using Messaging.Contracts;
+using Messaging.Dtos.ServiceBusMessages;
+using Services;
+
+namespace PortalWebApi.BackgroundServices.NextStepStrategy;
+
+public class CreateEntraIdAccessStrategy(OrderService orderService) : IStepDispatcher
+{
+  public async Task DispatchNextStepAsync(IOrderMessagePublisher publisher, OrderStepUpdated completed,
+    string nextService,
+    CancellationToken ct)
+  {
+    var order = await orderService.GetOrderInfoAsync(completed.OrderId, ct)
+                ?? throw new NotFoundException($"Order {completed.OrderId} not found");
+
+    var message = new CreateEntraIdAccess(completed.OrderId,
+      order.IntegrationType.Name,
+      completed.RequestedBy);
+    await publisher.PublishAsync(ServiceBusPublisher.EventTypes.CreateEntraIdAccess, message, ct: ct);
+  }
+}
