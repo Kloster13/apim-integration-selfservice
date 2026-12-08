@@ -1,6 +1,6 @@
 
 
-// The Vite template enables erasableSyntaxOnly, so we use a const object instead of `enum`.
+// The Vite template enables erasableSyntaxOnly, so const object instead of `enum`.
 export const QuestionType = {
   TextInput: 0,
   SingleChoice: 1,
