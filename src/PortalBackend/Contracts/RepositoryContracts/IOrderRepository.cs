@@ -11,4 +11,5 @@ public interface IOrderRepository
   Task<Order?> GetWithStepsAsync(Guid id, CancellationToken ct = default);
   Task<Order?> GetWithAnswersAsync(Guid id, CancellationToken ct = default);
   Task<Order> CreateOrderAsync(Order order, CancellationToken ct);
+  public Task<IReadOnlyList<Order>> GetByRequestedBy(string requestedByMail, CancellationToken ct = default);
 }

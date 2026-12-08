@@ -20,17 +20,9 @@ public class OrderController(OrderService orderService) : ControllerBase
   }
 
   [HttpGet]
-  public async Task<IResult> PeekServiceBus(IOptions<ServiceBusOptions> options)
+  public async Task<IActionResult> GetOrderStatus([FromQuery] string? requestedBy)
   {
-    await using var client =
-      new ServiceBusClient(
-        options.Value.ConnectionString);
-    var receiver = client.CreateReceiver(options.Value.Topics["sbt-selfservice"].Name,
-      options.Value.Topics["sbt-selfservice"].Subscriptions["apim-service"]);
-
-    var messages = await receiver.PeekMessagesAsync(maxMessages: 10);
-    foreach (var m in messages)
-      Console.WriteLine($"Hello there | {m.Subject} | {m.Body}");
-    return Results.Ok();
+    var toReturn = await orderService.GetOrderStatusAsync(requestedBy);
+    return Ok(toReturn);
   }
 }

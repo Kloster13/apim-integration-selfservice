@@ -31,4 +31,11 @@ public class OrderRepository(AppDbContext context) : IOrderRepository
     context.Orders.Add(order);
     return Task.FromResult(order);
   }
+
+  public async Task<IReadOnlyList<Order>> GetByRequestedBy(string requestedByMail, CancellationToken ct = default) =>
+    await context.Orders.AsNoTracking()
+      .Include(x => x.Steps)
+      .Include(x=>x.IntegrationType)
+      .Where(o => o.RequestedBy == requestedByMail)
+      .OrderByDescending(o => o.CreatedAt).ToListAsync(ct);
 }

@@ -120,6 +120,26 @@ public class OrderService(
     return await orderRepo.GetByIdAsync(orderId, ct);
   }
 
+  public async Task<IReadOnlyList<OrderStatusDto>> GetOrderStatusAsync(string? requestedBy)
+  {
+    if (string.IsNullOrWhiteSpace(requestedBy))
+      throw new ArgumentException("RequestedBy is required.");
+    var toReturn = new List<OrderStatusDto>();
+    var orders = await orderRepo.GetByRequestedBy(requestedBy);
+
+    foreach (var order in orders)
+    {
+      var stepsToReturn = order.Steps.Select(step =>
+          new OrderStepStatus(step.Id, step.StepOrder, step.ServiceName, step.Status.ToString(), step.UserMessage))
+        .ToList();
+      var orderToReturn = new OrderStatusDto(order.Id, order.IntegrationType.Name, order.RequestedBy, order.PartnerName,
+        order.CreatedAt, order.Status.ToString(), stepsToReturn);
+      toReturn.Add(orderToReturn);
+    }
+
+    return toReturn;
+  }
+
   public async Task<StepUpdateResult> ApplyStepUpdateAsync(OrderStepUpdated message, CancellationToken ct = default)
   {
     var order = await orderRepo.GetTrackedWithStepsAsync(message.OrderId, ct)
@@ -191,7 +211,7 @@ public class OrderService(
     order.Status = status;
   }
 
-  private OrderStep CreateOrderStep(string serviceName, Order order, int stepOrder)
+  private static OrderStep CreateOrderStep(string serviceName, Order order, int stepOrder)
   {
     var orderStep = new OrderStep
     {
