@@ -2,7 +2,7 @@ import { useIntegrations } from "../../hooks/useIntegrations";
 import { useQuestionFlow } from "../../hooks/useQuestionFlow";
 import AnsweredQuestionList from "./AnsweredQuestionList";
 import CurrentQuestion from "./CurrentQuestion";
-import ErrorMessage from "./ErrorMessage";
+import ErrorMessage from "../common/ErrorMessage";
 import IntegrationSelect from "./IntegrationSelect";
 import OrderSummary from "./OrderSummary";
 

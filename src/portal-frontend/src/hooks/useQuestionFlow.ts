@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { createOrder, getNextQuestion } from "../apiService";
+import { CURRENT_USER } from "../currentUser";
 import { QuestionType } from "../types";
 import type { FlowState, Question, QuestionAnswer } from "../types";
-
-const REQUESTED_BY = "test-user@test.com"; // hardcoded for demonstration
 
 export type AnsweredStep = {
   question: Question;
@@ -51,7 +50,7 @@ export function useQuestionFlow() {
       setError(null);
       const nextFlow = await getNextQuestion({
         integrationId: id,
-        requestedBy: REQUESTED_BY,
+        requestedBy: CURRENT_USER,
         answers: newHistory.flatMap((step) => step.answers),
       });
       setFlow(nextFlow);
@@ -76,7 +75,7 @@ export function useQuestionFlow() {
   async function confirm() {
     try {
       setError(null);
-      await createOrder({ integrationId, requestedBy: REQUESTED_BY, answers });
+      await createOrder({ integrationId, requestedBy: CURRENT_USER, answers });
       setOrdered(true);
     } catch (e) {
       setError((e as Error).message);

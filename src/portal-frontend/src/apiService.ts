@@ -5,6 +5,7 @@ import type {
   IntegrationSummary,
   NextQuestionRequest,
   OrderConfirmation,
+  OrderStatus,
 } from "./types"
 
 const BASE_URL = "/api"
@@ -36,4 +37,9 @@ export function getNextQuestion(body: NextQuestionRequest): Promise<FlowState> {
 
 export function createOrder(body: CreateOrderRequest): Promise<OrderConfirmation> {
   return post("/orders", body)
+}
+
+export function getOrderStatus(requestedBy: string): Promise<OrderStatus[]> {
+  const query = new URLSearchParams({ requestedBy })
+  return request(`/orders?${query}`)
 }

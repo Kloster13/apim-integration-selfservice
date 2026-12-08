@@ -26,6 +26,11 @@ public class ExceptionHandlingMiddleware(RequestDelegate next)
       context.Response.StatusCode = 404;
       await context.Response.WriteAsJsonAsync(new { error = e.Message });
     }
+    catch (NotSupportedException e)
+    {
+      context.Response.StatusCode = 442;
+      await context.Response.WriteAsJsonAsync(new { error=e.Message });
+    }
     catch (InvalidOperationException e)
     {
       context.Response.StatusCode = 500;
