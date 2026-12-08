@@ -21,9 +21,9 @@ const ChoiceAnswer = ({ question, picked, onChange }: ChoiceAnswerProps) => {
   }
 
   return (
-    <div>
+    <div className="choice-answer">
       {question.options.map((option) => (
-        <label key={option.id} style={{ display: "block" }}>
+        <label key={option.id} className="form-option">
           <input
             type={single ? "radio" : "checkbox"}
             name={question.id}

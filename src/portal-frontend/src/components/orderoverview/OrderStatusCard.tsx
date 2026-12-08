@@ -1,4 +1,5 @@
 import type { OrderStatus } from "../../types";
+import StatusBadge from "../common/StatusBadge";
 import OrderStepList from "./OrderStepList";
 
 type OrderStatusCardProps = {
@@ -7,12 +8,14 @@ type OrderStatusCardProps = {
 
 const OrderStatusCard = ({ order }: OrderStatusCardProps) => {
   return (
-    <div>
-      <h3>{order.partnerName}</h3>
-      <p>
-        Status: <b>{order.status}</b>
-      </p>
-      <p>Created: {new Date(order.createdAt).toLocaleString()}</p>
+    <div className="order-card">
+      <div className="order-card__header">
+        <h3 className="order-card__name">{order.partnerName}</h3>
+        <StatusBadge status={order.status} />
+      </div>
+      <div className="order-card__date">
+        Created {new Date(order.createdAt).toLocaleString()}
+      </div>
       <OrderStepList steps={order.steps} />
     </div>
   );

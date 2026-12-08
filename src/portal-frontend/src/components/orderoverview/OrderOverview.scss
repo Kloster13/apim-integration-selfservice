@@ -1,0 +1,54 @@
+@use "../../styles/variables" as *;
+@use "../../styles/mixins" as *;
+
+// One order
+.order-card {
+  background: $color-card-bg;
+  border: 1px solid $color-border;
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid $color-border;
+  }
+
+  &__name {
+    margin: 0;
+    font-size: 0.95em;
+    font-weight: 600;
+    color: $color-heading;
+  }
+
+  &__date {
+    @include label;
+    padding: 6px 12px 0;
+  }
+}
+
+// Steps inside an order
+.step-list {
+  margin: 0;
+  padding: 4px 12px 8px;
+  list-style: none;
+}
+
+.step-row {
+  @include row-divider;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  padding: 6px 0;
+  font-size: 0.85em;
+
+  &__error {
+    flex-basis: 100%;
+    margin: 0;
+    color: $color-error;
+    font-size: 0.9em;
+  }
+}

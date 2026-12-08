@@ -1,0 +1,18 @@
+@use "variables" as *;
+
+// Small grey uppercase text, used for labels above a value
+@mixin label {
+  color: $color-muted;
+  font-size: 0.75em;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+// Thin line between rows, but not after the last row
+@mixin row-divider {
+  border-bottom: 1px solid $color-row-border;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}

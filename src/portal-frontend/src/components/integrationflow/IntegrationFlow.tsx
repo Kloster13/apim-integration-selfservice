@@ -5,6 +5,7 @@ import CurrentQuestion from "./CurrentQuestion";
 import ErrorMessage from "../common/ErrorMessage";
 import IntegrationSelect from "./IntegrationSelect";
 import OrderSummary from "./OrderSummary";
+import "./IntegrationFlow.scss";
 
 const IntegrationFlow = () => {
   const { integrations, error: integrationsError } = useIntegrations();
@@ -21,28 +22,34 @@ const IntegrationFlow = () => {
   } = useQuestionFlow();
 
   return (
-    <div>
-      <IntegrationSelect
-        integrations={integrations}
-        value={integrationId}
-        onSelect={start}
-      />
-      <ErrorMessage message={integrationsError ?? flowError} />
+    <section className="panel integration-flow">
+      <div className="panel__header">
+        <h2 className="panel__title">New integration</h2>
+      </div>
 
-      <AnsweredQuestionList steps={history} />
-
-      {currentQuestion && (
-        <CurrentQuestion
-          key={currentQuestion.id}
-          question={currentQuestion}
-          onSubmit={submit}
+      <div className="panel__body">
+        <IntegrationSelect
+          integrations={integrations}
+          value={integrationId}
+          onSelect={start}
         />
-      )}
+        <ErrorMessage message={integrationsError ?? flowError} />
 
-      {isComplete && (
-        <OrderSummary steps={history} ordered={ordered} onConfirm={confirm} />
-      )}
-    </div>
+        <AnsweredQuestionList steps={history} />
+
+        {currentQuestion && (
+          <CurrentQuestion
+            key={currentQuestion.id}
+            question={currentQuestion}
+            onSubmit={submit}
+          />
+        )}
+
+        {isComplete && (
+          <OrderSummary steps={history} ordered={ordered} onConfirm={confirm} />
+        )}
+      </div>
+    </section>
   );
 };
 

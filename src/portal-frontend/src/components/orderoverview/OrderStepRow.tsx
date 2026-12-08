@@ -1,4 +1,5 @@
 import type { OrderStepStatus } from "../../types";
+import StatusBadge from "../common/StatusBadge";
 
 type OrderStepRowProps = {
   step: OrderStepStatus;
@@ -6,10 +7,11 @@ type OrderStepRowProps = {
 
 const OrderStepRow = ({ step }: OrderStepRowProps) => {
   return (
-    <li>
-      {step.serviceName}: {step.status}
+    <li className="step-row">
+      <span className="step-row__name">{step.serviceName}</span>
+      <StatusBadge status={step.status} />
       {step.errorUserMessage && (
-        <p style={{ color: "red" }}>{step.errorUserMessage}</p>
+        <p className="step-row__error">{step.errorUserMessage}</p>
       )}
     </li>
   );

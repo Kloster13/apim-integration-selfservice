@@ -1,0 +1,103 @@
+@use "../../styles/variables" as *;
+@use "../../styles/mixins" as *;
+
+// Answered questions
+.answered-list {
+  display: flex;
+  flex-direction: column;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.answered-card {
+  @include row-divider;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 0;
+
+  &__question {
+    @include label;
+  }
+
+  &__answer {
+    margin-top: 2px;
+    font-size: 0.9em;
+    font-weight: 500;
+  }
+}
+
+// The question being answered right now
+.current-question {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: $color-card-bg;
+  border: 1px solid $color-border;
+
+  &__text {
+    margin: 0;
+    font-weight: 600;
+    color: $color-heading;
+  }
+
+  &__required {
+    color: $color-error;
+  }
+
+  &__actions {
+    display: flex;
+  }
+}
+
+.choice-answer {
+  display: flex;
+  flex-direction: column;
+}
+
+// Summary at the end of the flow
+.order-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid $color-border;
+
+  &__title {
+    margin: 0;
+    color: $color-heading;
+    font-size: 0.95em;
+    text-align: center;
+  }
+
+  &__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__row {
+    @include row-divider;
+    display: flex;
+    flex-direction: column;
+    padding: 8px 0;
+  }
+
+  &__question {
+    @include label;
+  }
+
+  &__answer {
+    margin-top: 2px;
+    font-size: 0.9em;
+    font-weight: 500;
+  }
+
+  &__success {
+    margin: 0;
+    color: $color-success;
+    font-weight: 600;
+  }
+}

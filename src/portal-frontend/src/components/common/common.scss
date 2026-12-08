@@ -1,0 +1,147 @@
+@use "../../styles/variables" as *;
+@use "../../styles/mixins" as *;
+
+// Panel: a white box with a grey header bar
+.panel {
+  background: $color-page-bg;
+  border: 1px solid $color-border;
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 10px 16px;
+    background: $color-header-bg;
+    border-bottom: 1px solid $color-border;
+    color: $color-heading;
+    font-size: 0.85em;
+    font-weight: 600;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 1em;
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+  }
+}
+
+// Buttons
+.button {
+  padding: 6px 12px;
+  font-family: $font;
+  font-size: 0.8em;
+  color: #333;
+  background-color: #ffffff;
+  border: 1px solid $color-input-border;
+  border-radius: $radius;
+  cursor: pointer;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease;
+
+  &:hover {
+    color: #ffffff;
+    background-color: $color-accent;
+    border-color: $color-accent;
+  }
+
+  &--primary {
+    align-self: flex-start;
+    padding: 9px 50px;
+    font-size: 0.9em;
+    background-color: $color-primary;
+    border-color: transparent;
+    box-shadow: $shadow-button;
+
+    &:hover {
+      color: $color-text;
+      background-color: $color-primary;
+      filter: brightness(0.95);
+      border-color: transparent;
+    }
+  }
+}
+
+// Forms
+.form-label {
+  @include label;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.form-control {
+  display: block;
+  width: 100%;
+  padding: 7px;
+  font-family: $font;
+  font-size: 0.9em;
+  color: $color-text;
+  background-color: #ffffff;
+  border: 1px solid $color-input-border;
+  border-radius: 3px;
+}
+
+.form-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 0.9em;
+  cursor: pointer;
+}
+
+// Messages
+.error-message {
+  margin: 0;
+  color: $color-error;
+  font-size: 0.85em;
+}
+
+// Coloured label for Received / InProgress / Completed / Failed
+.status-badge {
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 0.75em;
+  font-weight: 600;
+  white-space: nowrap;
+  color: $color-heading;
+  background: $color-header-bg;
+  border: 1px solid $color-border;
+
+  &--received {
+    color: $color-muted;
+  }
+
+  &--inprogress {
+    background: $color-primary;
+    border-color: transparent;
+  }
+
+  &--completed {
+    color: #ffffff;
+    background: $color-success;
+    border-color: transparent;
+  }
+
+  &--failed {
+    color: #ffffff;
+    background: $color-error;
+    border-color: transparent;
+  }
+}
+
+.status-text {
+  margin: 0;
+  padding: 8px 0;
+  color: $color-muted;
+  font-size: 0.85em;
+  font-style: italic;
+}

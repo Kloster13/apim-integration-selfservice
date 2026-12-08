@@ -6,11 +6,9 @@ type AnsweredQuestionCardProps = {
 
 const AnsweredQuestionCard = ({ step }: AnsweredQuestionCardProps) => {
   return (
-    <div>
-      <p>{step.question.text}</p>
-      <p>
-        <b>{step.value}</b>
-      </p>
+    <div className="answered-card">
+      <span className="answered-card__question">{step.question.text}</span>
+      <span className="answered-card__answer">{step.value}</span>
     </div>
   );
 };

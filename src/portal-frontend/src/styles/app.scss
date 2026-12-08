@@ -1,0 +1,27 @@
+@use "reboot";
+@use "variables" as *;
+@use "../components/common/common";
+
+body {
+  font-family: $font;
+  color: $color-text;
+  background-color: $color-page-bg;
+}
+
+.app-layout {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+  max-width: $max-width;
+  margin: 0 auto;
+  padding: 16px;
+
+  > * {
+    flex: 1;
+  }
+
+  @media (max-width: $breakpoint-narrow) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

@@ -12,7 +12,11 @@ const IntegrationSelect = ({
   onSelect,
 }: IntegrationSelectProps) => {
   return (
-    <select value={value} onChange={(e) => onSelect(e.target.value)}>
+    <select
+      className="form-control integration-select"
+      value={value}
+      onChange={(e) => onSelect(e.target.value)}
+    >
       <option value="" disabled>
         Select an integration...
       </option>

@@ -17,10 +17,12 @@ const CurrentQuestion = ({ question, onSubmit }: CurrentQuestionProps) => {
   const isText = question.questionType === QuestionType.TextInput;
 
   return (
-    <div>
-      <p>
+    <div className="current-question">
+      <p className="current-question__text">
         {question.text}
-        {question.isRequired && " *"}
+        {question.isRequired && (
+          <span className="current-question__required"> *</span>
+        )}
       </p>
 
       {isText ? (
@@ -33,7 +35,14 @@ const CurrentQuestion = ({ question, onSubmit }: CurrentQuestionProps) => {
         />
       )}
 
-      <button onClick={() => onSubmit({ text, picked })}>Next</button>
+      <div className="current-question__actions">
+        <button
+          className="button button--primary"
+          onClick={() => onSubmit({ text, picked })}
+        >
+          Next
+        </button>
+      </div>
     </div>
   );
 };

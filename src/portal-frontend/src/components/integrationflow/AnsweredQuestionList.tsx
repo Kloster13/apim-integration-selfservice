@@ -7,7 +7,7 @@ type AnsweredQuestionListProps = {
 
 const AnsweredQuestionList = ({ steps }: AnsweredQuestionListProps) => {
   return (
-    <div>
+    <div className="answered-list">
       {steps.map((step) => (
         <AnsweredQuestionCard key={step.question.id} step={step} />
       ))}

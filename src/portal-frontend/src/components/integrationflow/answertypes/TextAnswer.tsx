@@ -4,7 +4,13 @@ type TextAnswerProps = {
 };
 
 const TextAnswer = ({ value, onChange }: TextAnswerProps) => {
-  return <input value={value} onChange={(e) => onChange(e.target.value)} />;
+  return (
+    <input
+      className="form-control"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  );
 };
 
 export default TextAnswer;
