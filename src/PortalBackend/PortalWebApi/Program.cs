@@ -27,6 +27,7 @@ builder.Services.Configure<ServiceBusOptions>(
   builder.Configuration.GetSection("ServiceBus"));
 
 builder.Services.AddSingleton<IOrderMessagePublisher, ServiceBusPublisher>();
+builder.Services.AddScoped<FlowService>();
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<IntegrationService>();
 builder.Services.AddScoped<OrderUpdatedHandler>();

@@ -6,7 +6,7 @@ using Services;
 
 namespace PortalWebApi.BackgroundServices.NextStepStrategy;
 
-public class RegisterPartnerTagsStrategy(OrderService orderService) : IStepDispatcher
+public class RegisterPartnerTagsStrategy(OrderService orderService, FlowService flowService) : IStepDispatcher
 {
   public async Task DispatchNextStepAsync(IOrderMessagePublisher publisher, OrderStepUpdated completed,
     string nextService, CancellationToken ct)
@@ -15,7 +15,7 @@ public class RegisterPartnerTagsStrategy(OrderService orderService) : IStepDispa
     if (apim.Results.Count == 0)
       throw new InvalidOperationException($"Order {completed.OrderId}: the APIM step returned no subscriptions.");
 
-    var partner = await orderService.GetPartnerConfigAsync(completed.OrderId, ct);
+    var partner = await flowService.GetPartnerConfigAsync(completed.OrderId, ct);
 
     var message = new RegisterPartnerTagsMessage(
       completed.OrderId,

@@ -9,6 +9,7 @@ namespace PortalWebApi.BackgroundServices;
 public class OrderUpdatedHandler(
   IOrderMessagePublisher publisher,
   OrderService orderService,
+  FlowService flowService,
   ILogger<OrderUpdatedHandler> logger)
 {
   public async Task HandleAsync(OrderStepUpdated message, CancellationToken ct)
@@ -57,7 +58,7 @@ public class OrderUpdatedHandler(
     IStepDispatcher? dispatcher = nextService switch
     {
       "entra-id-service"=>new CreateEntraIdAccessStrategy(orderService),
-      "key-vault-service" => new RegisterPartnerTagsStrategy(orderService),
+      "key-vault-service" => new RegisterPartnerTagsStrategy(orderService, flowService),
       _ => null
     };
 

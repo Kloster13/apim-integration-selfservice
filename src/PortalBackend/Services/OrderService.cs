@@ -1,5 +1,4 @@
 ﻿using System.Text.Json;
-using Azure.Messaging.ServiceBus;
 using Entities;
 using Entities.Enums;
 using Contracts.Exceptions;
@@ -8,7 +7,6 @@ using Messaging;
 using Messaging.Contracts;
 using Messaging.Dtos;
 using Messaging.Dtos.ServiceBusMessages;
-using Microsoft.Azure.Amqp.Framing;
 using Services.Dtos;
 
 namespace Services;
@@ -28,39 +26,27 @@ public enum StepUpdateOutcome
   OrderFailed
 }
 
-public record PartnerConfig(string PartnerId, List<KeyValuePair<string, string>> Tags);
-
 public record StepUpdateResult(StepUpdateOutcome Outcome, string IntegrationName, string? NextServiceName = null);
 
 public class OrderService(
   IOrderRepository orderRepo,
-  IIntegrationTypeRepository integrationRepo,
+  FlowService flowService,
   IUnitOfWork uow,
   IOrderMessagePublisher messagePublisher)
 {
-  private const int MaxPartnerNameLength = 200;
-
   public async Task<OrderConfirmationResponse> CreateOrderAsync(CreateOrderRequest request,
     CancellationToken ct = default)
   {
     if (string.IsNullOrWhiteSpace(request.RequestedBy))
       throw new ArgumentException("RequestedBy is required.");
 
-    var type = await integrationRepo.GetByIdWithQuestionsAsync(request.IntegrationId, ct)
-               ?? throw new NotFoundException($"Integration type {request.IntegrationId} not found");
-
-    var path = AnswerValidator.Walk(type, request.Answers);
-    if (path.Next is not null)
-      throw new FlowValidationException("Flow is not complete.", path.Next.Id);
+    var flow = await flowService.ValidateCompletedFlowAsync(request.IntegrationId, request.Answers, ct);
+    var type = flow.Type;
 
     if (type.Id != IntegrationTypeIds.ThreePl)
       throw new NotSupportedException($"No integration found for: {type.Name}");
 
-    // The flow is complete, so the partner-name question is answered (non-empty, trimmed by the validator).
-    var partnerName = path.Answers.Single(a => a.QuestionId == QuestionIds.ThreePlPartnerName).Value;
-    if (partnerName.Length > MaxPartnerNameLength)
-      throw new FlowValidationException($"Partner name can be at most {MaxPartnerNameLength} characters.",
-        QuestionIds.ThreePlPartnerName);
+    var partnerName = flowService.GetPartnerName(flow.Answers);
 
     var orderToCreate = new Order
     {
@@ -69,7 +55,7 @@ public class OrderService(
       PartnerName = partnerName,
       CreatedAt = DateTimeOffset.UtcNow,
       Status = OrderStatus.Received,
-      Answers = path.Answers
+      Answers = flow.Answers
     };
     Add3PLOrderSteps(orderToCreate);
 
@@ -86,14 +72,6 @@ public class OrderService(
     await MarkFirstStepDispatchedAsync(orderToCreate.Id, ct);
 
     return new OrderConfirmationResponse(orderToCreate.Id);
-  }
-
-  /// <summary>What the Key Vault step needs from the order's answers: the PartnerID and the tags.</summary>
-  public async Task<PartnerConfig> GetPartnerConfigAsync(Guid orderId, CancellationToken ct = default)
-  {
-    var order = await orderRepo.GetWithAnswersAsync(orderId, ct)
-                ?? throw new NotFoundException($"Order {orderId} not found");
-    return new PartnerConfig(PartnerTagMapper.PartnerId(order.Answers), PartnerTagMapper.Build(order.Answers));
   }
 
   /// <summary>
