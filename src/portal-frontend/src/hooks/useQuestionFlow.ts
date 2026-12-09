@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { createOrder, getNextQuestion } from "../apiService";
 import { CURRENT_USER } from "../currentUser";
 import { QuestionType } from "../types";
@@ -54,6 +54,8 @@ export function useQuestionFlow(onOrderCreated: () => void) {
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ordered, setOrdered] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   async function send(id: string, newHistory: AnsweredStep[]) {
     try {
@@ -121,6 +123,10 @@ export function useQuestionFlow(onOrderCreated: () => void) {
   }
 
   async function confirm() {
+    // The ref stops a second click that lands before React has re-rendered the disabled button
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    setSubmitting(true);
     try {
       setError(null);
       await createOrder({
@@ -132,6 +138,9 @@ export function useQuestionFlow(onOrderCreated: () => void) {
       onOrderCreated();
     } catch (e) {
       setError((e as Error).message);
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
     }
   }
 
@@ -144,6 +153,7 @@ export function useQuestionFlow(onOrderCreated: () => void) {
     isComplete: !isEditing && (flow?.isComplete ?? false),
     editingIndex,
     ordered,
+    submitting,
     error,
     start,
     submit,

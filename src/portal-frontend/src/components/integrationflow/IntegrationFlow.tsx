@@ -20,6 +20,7 @@ const IntegrationFlow = ({ onOrderCreated }: IntegrationFlowProps) => {
     isComplete,
     editingIndex,
     ordered,
+    submitting,
     error: flowError,
     start,
     submit,
@@ -45,6 +46,7 @@ const IntegrationFlow = ({ onOrderCreated }: IntegrationFlowProps) => {
           <OrderSummary
             steps={history}
             ordered={ordered}
+            submitting={submitting}
             onConfirm={confirm}
             onEdit={startEdit}
             onNewOrder={reset}

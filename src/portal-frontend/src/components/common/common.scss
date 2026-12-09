@@ -68,6 +68,20 @@
       border-color: transparent;
     }
   }
+
+  // After the variants, so a disabled button keeps its look and gets no hover effect
+  &:disabled,
+  &:disabled:hover {
+    cursor: not-allowed;
+    opacity: 0.6;
+    filter: none;
+  }
+
+  &:disabled:not(&--primary):hover {
+    color: #333;
+    background-color: #ffffff;
+    border-color: $color-input-border;
+  }
 }
 
 // Forms

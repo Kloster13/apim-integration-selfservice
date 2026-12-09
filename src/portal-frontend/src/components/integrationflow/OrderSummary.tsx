@@ -3,6 +3,7 @@ import type { AnsweredStep } from "../../hooks/useQuestionFlow";
 type OrderSummaryProps = {
   steps: AnsweredStep[];
   ordered: boolean;
+  submitting: boolean;
   onConfirm: () => void;
   onEdit: (index: number) => void;
   onNewOrder: () => void;
@@ -11,6 +12,7 @@ type OrderSummaryProps = {
 const OrderSummary = ({
   steps,
   ordered,
+  submitting,
   onConfirm,
   onEdit,
   onNewOrder,
@@ -25,6 +27,7 @@ const OrderSummary = ({
               {!ordered && (
                 <button
                   className="button order-summary__edit"
+                  disabled={submitting}
                   onClick={() => onEdit(index)}
                 >
                   Edit
@@ -45,11 +48,19 @@ const OrderSummary = ({
         </div>
       ) : (
         <div className="order-summary__actions">
-          <button className="button" onClick={() => onEdit(steps.length - 1)}>
+          <button
+            className="button"
+            disabled={submitting}
+            onClick={() => onEdit(steps.length - 1)}
+          >
             Back
           </button>
-          <button className="button button--primary" onClick={onConfirm}>
-            Confirm
+          <button
+            className="button button--primary"
+            disabled={submitting}
+            onClick={onConfirm}
+          >
+            {submitting ? "Ordering…" : "Confirm"}
           </button>
         </div>
       )}
