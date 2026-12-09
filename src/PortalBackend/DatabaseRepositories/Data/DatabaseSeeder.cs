@@ -66,18 +66,20 @@ public static class DatabaseSeeder
 
   /// <summary>
   /// 3PL question flow (Q1-Q15, plus the PartnerID question right after Q1). All questions are required and asked once for all selected environments.
-  /// URL questions are TextInput; https/URL validation is done in code per question.
+  /// URL questions are TextInput with TextFormat.Url; AnswerValidator requires an https URL for them.
   /// </summary>
   private static IntegrationType BuildThreePl()
   {
-    static Question Q(Guid id, int order, string text, QuestionType type, bool isStart = false) => new()
+    static Question Q(Guid id, int order, string text, QuestionType type, bool isStart = false,
+      TextFormat format = TextFormat.None) => new()
     {
       Id = id,
       QuestionOrder = order,
       Text = text,
       QuestionType = type,
       IsRequired = true,
-      IsStart = isStart
+      IsStart = isStart,
+      TextFormat = format
     };
 
     static AnswerOption Opt(Question question, Guid id, string label, string value)
@@ -102,15 +104,20 @@ public static class DatabaseSeeder
     var q2 = Q(SeedIds.ThreePlQ2, 3, "Can your system exchange GS1 messages over REST and use OAuth 2.0?", QuestionType.SingleChoice);
     var q3 = Q(SeedIds.ThreePlQ3, 4, "Which environments should be set up?", QuestionType.MultipleChoice);
     var q4 = Q(SeedIds.ThreePlQ4, 5, "How should Arla send messages to you?", QuestionType.SingleChoice);
-    var q5 = Q(SeedIds.ThreePlQ5, 6, "What is the endpoint for Warehouse Outbound Instructions?", QuestionType.TextInput);
-    var q6 = Q(SeedIds.ThreePlQ6, 7, "What is the endpoint for Despatch Advice?", QuestionType.TextInput);
+    var q5 = Q(SeedIds.ThreePlQ5, 6, "What is the endpoint for Warehouse Outbound Instructions?", QuestionType.TextInput,
+      format: TextFormat.Url);
+    var q6 = Q(SeedIds.ThreePlQ6, 7, "What is the endpoint for Despatch Advice?", QuestionType.TextInput,
+      format: TextFormat.Url);
     var q7 = Q(SeedIds.ThreePlQ7, 8, "Do you want to receive Item Data Notifications?", QuestionType.SingleChoice);
-    var q8 = Q(SeedIds.ThreePlQ8, 9, "What is the endpoint for Item Data Notifications?", QuestionType.TextInput);
+    var q8 = Q(SeedIds.ThreePlQ8, 9, "What is the endpoint for Item Data Notifications?", QuestionType.TextInput,
+      format: TextFormat.Url);
     var q9 = Q(SeedIds.ThreePlQ9, 10, "Do you want to receive Order Messages?", QuestionType.SingleChoice);
-    var q10 = Q(SeedIds.ThreePlQ10, 11, "What is the endpoint for Order Messages?", QuestionType.TextInput);
+    var q10 = Q(SeedIds.ThreePlQ10, 11, "What is the endpoint for Order Messages?", QuestionType.TextInput,
+      format: TextFormat.Url);
     var q11 = Q(SeedIds.ThreePlQ11, 12, "How should Arla authenticate when calling your endpoints?", QuestionType.SingleChoice);
     var q12 = Q(SeedIds.ThreePlQ12, 13, "Which OAuth flow do you use?", QuestionType.SingleChoice);
-    var q13 = Q(SeedIds.ThreePlQ13, 14, "What is your token URL?", QuestionType.TextInput);
+    var q13 = Q(SeedIds.ThreePlQ13, 14, "What is your token URL?", QuestionType.TextInput,
+      format: TextFormat.Url);
     var q14 = Q(SeedIds.ThreePlQ14, 15, "What is your OAuth client ID?", QuestionType.TextInput);
     var q15 = Q(SeedIds.ThreePlQ15, 16, "What is the name of the API key header?", QuestionType.TextInput);
 

@@ -24,6 +24,7 @@ namespace DatabaseRepositories.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "order_status", new[] { "RECEIVED", "IN_PROGRESS", "COMPLETED", "FAILED" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "question_type", new[] { "TEXT_INPUT", "SINGLE_CHOICE", "MULTIPLE_CHOICE" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "step_status", new[] { "RECEIVED", "IN_PROGRESS", "COMPLETED", "FAILED" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "text_format", new[] { "NONE", "URL" });
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("Entities.AnswerOption", b =>
@@ -234,6 +235,10 @@ namespace DatabaseRepositories.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("text");
+
+                    b.Property<TextFormat>("TextFormat")
+                        .HasColumnType("text_format")
+                        .HasColumnName("text_format");
 
                     b.HasKey("Id");
 

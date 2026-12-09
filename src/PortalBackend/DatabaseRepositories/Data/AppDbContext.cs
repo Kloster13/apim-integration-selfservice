@@ -20,6 +20,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.HasPostgresEnum<QuestionType>(nameTranslator: translator);
         modelBuilder.HasPostgresEnum<OrderStatus>(nameTranslator: translator);
         modelBuilder.HasPostgresEnum<StepStatus>(nameTranslator: translator);
+        modelBuilder.HasPostgresEnum<TextFormat>(nameTranslator: translator);
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
 

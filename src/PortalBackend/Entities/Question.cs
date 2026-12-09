@@ -11,6 +11,9 @@ public class Question
     public QuestionType QuestionType { get; set; }
     public bool IsRequired { get; set; }
 
+    /// <summary>Only used for TextInput questions.</summary>
+    public TextFormat TextFormat { get; set; } = TextFormat.None;
+
     /// <summary>Only one question per integration type may be the start question.</summary>
     public bool IsStart { get; set; }
 

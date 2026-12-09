@@ -71,6 +71,8 @@ internal static class AnswerValidator
         if (given.Count != 1 || given[0].AnswerId is not null || string.IsNullOrWhiteSpace(given[0].AnswerValue))
           throw new FlowValidationException("Text question needs exactly one non-empty text value.", question.Id);
         value = given[0].AnswerValue!.Trim();
+        if (question.TextFormat == TextFormat.Url && !IsHttpsUrl(value))
+          throw new FlowValidationException("Must be a valid URL starting with https://", question.Id);
         break;
 
       case QuestionType.SingleChoice:
@@ -91,6 +93,9 @@ internal static class AnswerValidator
     }
     return new OrderAnswer { QuestionId = question.Id, QuestionText = question.Text, Value = value };
   }
+
+  private static bool IsHttpsUrl(string value) =>
+    Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps;
 
   private static AnswerOption FindOption(Question question, QuestionAnswerDto answer)
   {

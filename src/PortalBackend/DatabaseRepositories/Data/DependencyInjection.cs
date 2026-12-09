@@ -15,6 +15,7 @@ public static class DependencyInjection
             npgsql.MapEnum<QuestionType>(nameTranslator: translator);
             npgsql.MapEnum<OrderStatus>(nameTranslator: translator);
             npgsql.MapEnum<StepStatus>(nameTranslator: translator);
+            npgsql.MapEnum<TextFormat>(nameTranslator: translator);
         }));
         services.AddScoped<IIntegrationTypeRepository, IntegrationTypeRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();

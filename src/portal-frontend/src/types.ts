@@ -6,6 +6,13 @@ export const QuestionType = {
 } as const;
 export type QuestionType = (typeof QuestionType)[keyof typeof QuestionType];
 
+// Only used for TextInput questions
+export const TextFormat = {
+  None: 0,
+  Url: 1,
+} as const;
+export type TextFormat = (typeof TextFormat)[keyof typeof TextFormat];
+
 // ---------- From the server ----------
 // GET /api/integrations
 export interface IntegrationSummary {
@@ -19,6 +26,7 @@ export interface Question {
   order: number;
   text: string;
   questionType: QuestionType;
+  textFormat: TextFormat;
   isRequired: boolean;
   isStart: boolean;
   options: AnswerOption[];

@@ -7,7 +7,7 @@ public record IntegrationTypeDto(
   Guid Id, string Name, string Description, IReadOnlyList<QuestionDto> Questions);
 
 public record QuestionDto(
-  Guid Id, int Order, string Text, QuestionType QuestionType, bool IsRequired, bool IsStart,
+  Guid Id, int Order, string Text, QuestionType QuestionType, TextFormat TextFormat, bool IsRequired, bool IsStart,
   IReadOnlyList<AnswerOptionDto> Options);
 
 public record AnswerOptionDto(Guid Id, string Label, string Value);
