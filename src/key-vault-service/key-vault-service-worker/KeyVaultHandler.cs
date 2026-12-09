@@ -78,7 +78,17 @@ public class KeyVaultHandler(
       targets.Add((env, config, message.ApimSubscriptionName));
     }
 
-    // 2) Create or tag the partner secret. If one environment fails, the ones already changed are undone.
+    // 2) Make sure no environment holds a partner secret that belongs to something else, before anything is changed.
+    // A secret created after the order was placed was created by this order on an earlier delivery.
+    foreach (var (env, config, keyName) in targets)
+    {
+      var createdOn = await keyVaultClient.GetCreatedOnAsync(config.VaultURI, keyName);
+      if (createdOn is { } created && !CreatedByThisOrder(created, message.OrderCreatedAt))
+        throw new StepException(StepErrorCodes.AlreadyExists, StepErrorMessages.AlreadyExists,
+          $"Secret '{keyName}' already exists in environment '{env}' and was created before the order.");
+    }
+
+    // 3) Create or tag the partner secret. If one environment fails, the ones already changed are undone.
     var changed = new List<(ApimEnvironmentName Env, ApimEnvironment Config, string KeyName, SecretChange Change)>();
     try
     {
@@ -123,6 +133,13 @@ public class KeyVaultHandler(
       }
     }
   }
+
+  // Tolerates a clock on the portal that runs ahead of Key Vault's.
+  private static readonly TimeSpan ClockSkew = TimeSpan.FromMinutes(5);
+
+  // A message without an order time (sent before the field existed) never claims an existing secret.
+  private static bool CreatedByThisOrder(DateTimeOffset createdOn, DateTimeOffset orderCreatedAt) =>
+    orderCreatedAt != default && createdOn >= orderCreatedAt - ClockSkew;
 
   // 3PL:PartnerID:PL02-3PL. The tag keeps the underscore (PL02_3PL), the content type has a hyphen.
   private static string ContentType(string partnerId) => $"3PL:PartnerID:{partnerId.Replace('_', '-')}";

@@ -42,7 +42,16 @@ public class KeyVaultHandlerTests
       .Callback((string eventType, OrderStepUpdated payload, string? _, IDictionary<string, object>? _,
         CancellationToken _) => published.Add((eventType, payload)))
       .Returns(Task.CompletedTask);
+
+    // By default no partner secret exists yet.
+    keyVault.Setup(k => k.GetCreatedOnAsync(It.IsAny<string>(), It.IsAny<string>()))
+      .ReturnsAsync((DateTimeOffset?)null);
   }
+
+  private static readonly DateTimeOffset OrderCreatedAt = new(2026, 12, 1, 10, 0, 0, TimeSpan.Zero);
+
+  private void SetupExisting(string vault, DateTimeOffset createdOn) =>
+    keyVault.Setup(k => k.GetCreatedOnAsync(vault, It.IsAny<string>())).ReturnsAsync(createdOn);
 
   private KeyVaultHandler CreateHandler() =>
     new(publisher.Object, keyVault.Object, Options.Create(options), NullLogger<KeyVaultHandler>.Instance);
@@ -51,9 +60,10 @@ public class KeyVaultHandlerTests
     ApimEnvironmentName[]? environments = null,
     string subscriptionName = "3pl-acme",
     string partnerId = "PL02_3PL",
-    List<KeyValuePair<string, string>>? tags = null) =>
+    List<KeyValuePair<string, string>>? tags = null,
+    DateTimeOffset? orderCreatedAt = null) =>
     new(Guid.NewGuid(), "user@example.com", environments ?? [ApimEnvironmentName.SB], subscriptionName, partnerId,
-      tags ?? [new("PartnerID", "PL02_3PL"), new("SecurityModelOauth", "Y")]);
+      tags ?? [new("PartnerID", "PL02_3PL"), new("SecurityModelOauth", "Y")], orderCreatedAt ?? OrderCreatedAt);
 
   private static SecretChange Created() => new(true, new Dictionary<string, string>());
 
@@ -227,6 +237,100 @@ public class KeyVaultHandlerTests
 
     keyVault.VerifyNoOtherCalls();
     SinglePublished(ServiceBusPublisher.EventTypes.StepFailed);
+  }
+
+  // ---------- existing partner secret ----------
+
+  private void VerifyNoUpsert() =>
+    keyVault.Verify(k => k.UpsertSecretWithTags(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+      It.IsAny<string>(), It.IsAny<List<KeyValuePair<string, string>>>()), Times.Never);
+
+  [Fact]
+  public async Task ExistingSecret_CreatedBeforeTheOrder_FailsWithAlreadyExistsAndChangesNothing()
+  {
+    SetupExisting(SbVault, OrderCreatedAt.AddDays(-30));
+
+    await CreateHandler().HandleTagRegistrationAsync(Message(), 1, CancellationToken.None);
+
+    VerifyNoUpsert();
+    var update = SinglePublished(ServiceBusPublisher.EventTypes.StepFailed);
+    Assert.Equal(StepErrorCodes.AlreadyExists, update.ErrorCode);
+    Assert.Equal(StepErrorMessages.AlreadyExists, update.UserMessage);
+  }
+
+  [Fact]
+  public async Task ExistingSecret_InSecondEnvironment_LeavesTheFirstUntouched()
+  {
+    SetupExisting(QaVault, OrderCreatedAt.AddDays(-30));
+
+    await CreateHandler().HandleTagRegistrationAsync(
+      Message([ApimEnvironmentName.SB, ApimEnvironmentName.QA]), 1, CancellationToken.None);
+
+    VerifyNoUpsert();
+    keyVault.Verify(k => k.UndoSecretChange(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<SecretChange>()),
+      Times.Never);
+    Assert.Equal(StepErrorCodes.AlreadyExists, SinglePublished(ServiceBusPublisher.EventTypes.StepFailed).ErrorCode);
+  }
+
+  [Fact]
+  public async Task ExistingSecret_CreatedAfterTheOrder_IsThisOrdersOwnAndTheStepCompletes()
+  {
+    // An earlier delivery created the secret, then the step was retried.
+    SetupExisting(SbVault, OrderCreatedAt.AddMinutes(2));
+    SetupUpsert(SbVault, new SecretChange(false, new Dictionary<string, string>()));
+
+    await CreateHandler().HandleTagRegistrationAsync(Message(), 2, CancellationToken.None);
+
+    keyVault.Verify(k => k.UpsertSecretWithTags(SbVault, "3pl-acme", It.IsAny<string>(), It.IsAny<string>(),
+      It.IsAny<List<KeyValuePair<string, string>>>()), Times.Once);
+    SinglePublished(ServiceBusPublisher.EventTypes.StepCompleted);
+  }
+
+  [Fact]
+  public async Task ExistingSecret_WithinTheClockSkew_IsThisOrdersOwn()
+  {
+    SetupExisting(SbVault, OrderCreatedAt.AddMinutes(-4));
+    SetupUpsert(SbVault, new SecretChange(false, new Dictionary<string, string>()));
+
+    await CreateHandler().HandleTagRegistrationAsync(Message(), 2, CancellationToken.None);
+
+    SinglePublished(ServiceBusPublisher.EventTypes.StepCompleted);
+  }
+
+  [Fact]
+  public async Task ExistingSecret_JustOutsideTheClockSkew_BelongsToSomethingElse()
+  {
+    SetupExisting(SbVault, OrderCreatedAt.AddMinutes(-6));
+
+    await CreateHandler().HandleTagRegistrationAsync(Message(), 1, CancellationToken.None);
+
+    VerifyNoUpsert();
+    Assert.Equal(StepErrorCodes.AlreadyExists, SinglePublished(ServiceBusPublisher.EventTypes.StepFailed).ErrorCode);
+  }
+
+  [Fact]
+  public async Task ExistingSecret_MessageWithoutOrderTime_NeverClaimsIt()
+  {
+    SetupExisting(SbVault, OrderCreatedAt.AddMinutes(2));
+
+    await CreateHandler().HandleTagRegistrationAsync(Message(orderCreatedAt: default(DateTimeOffset)), 1,
+      CancellationToken.None);
+
+    VerifyNoUpsert();
+    Assert.Equal(StepErrorCodes.AlreadyExists, SinglePublished(ServiceBusPublisher.EventTypes.StepFailed).ErrorCode);
+  }
+
+  [Fact]
+  public async Task ExistenceCheck_TransientFailure_IsRetried()
+  {
+    keyVault.Setup(k => k.GetCreatedOnAsync(SbVault, It.IsAny<string>()))
+      .ThrowsAsync(new RequestFailedException(503, "Service unavailable"));
+
+    await Assert.ThrowsAsync<TransientStepException>(() =>
+      CreateHandler().HandleTagRegistrationAsync(Message(), 1, CancellationToken.None));
+
+    VerifyNoUpsert();
+    Assert.Empty(published);
   }
 
   // ---------- permanent failures ----------

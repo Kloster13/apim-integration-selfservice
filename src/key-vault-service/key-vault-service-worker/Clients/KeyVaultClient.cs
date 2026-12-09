@@ -6,6 +6,39 @@ namespace key_vault_service_worker.Clients;
 
 public class KeyVaultClient(TokenCredential credential) : IKeyVaultClient
 {
+  public async Task<DateTimeOffset?> GetCreatedOnAsync(string vaultUri, string secretName)
+  {
+    var client = new SecretClient(new Uri(vaultUri), credential);
+
+    try
+    {
+      // Each update of the value adds a version, so the oldest version tells when the secret was first created.
+      DateTimeOffset? earliest = null;
+      await foreach (var version in client.GetPropertiesOfSecretVersionsAsync(secretName))
+      {
+        if (version.CreatedOn is { } created && (earliest is null || created < earliest))
+          earliest = created;
+      }
+
+      if (earliest is not null)
+        return earliest;
+    }
+    catch (RequestFailedException ex) when (ex.Status == 404)
+    {
+      // No active secret. Look for a soft-deleted one below.
+    }
+
+    try
+    {
+      DeletedSecret deleted = await client.GetDeletedSecretAsync(secretName);
+      return deleted.Properties.CreatedOn;
+    }
+    catch (RequestFailedException ex) when (ex.Status == 404)
+    {
+      return null;
+    }
+  }
+
   public async Task<SecretChange> UpsertSecretWithTags(string vaultUri, string secretName, string valueIfNew, string contentType,
     List<KeyValuePair<string, string>> tags)
   {

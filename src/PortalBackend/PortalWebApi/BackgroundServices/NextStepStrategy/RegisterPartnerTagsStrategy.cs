@@ -1,4 +1,5 @@
-﻿using Messaging;
+﻿using Contracts.Exceptions;
+using Messaging;
 using Messaging.Contracts;
 using Messaging.Dtos.ServiceBusMessages;
 using Messaging.Dtos.StepResults;
@@ -15,6 +16,8 @@ public class RegisterPartnerTagsStrategy(OrderService orderService, FlowService 
     if (apim.Results.Count == 0)
       throw new InvalidOperationException($"Order {completed.OrderId}: the APIM step returned no subscriptions.");
 
+    var order = await orderService.GetOrderInfoAsync(completed.OrderId, ct)
+                ?? throw new NotFoundException($"Order {completed.OrderId} not found");
     var partner = await flowService.GetPartnerConfigAsync(completed.OrderId, ct);
 
     var message = new RegisterPartnerTagsMessage(
@@ -23,7 +26,8 @@ public class RegisterPartnerTagsStrategy(OrderService orderService, FlowService 
       apim.Results.Select(r => r.Environment).ToList(),
       apim.Results[0].ApimSubscriptionName,
       partner.PartnerId,
-      partner.Tags);
+      partner.Tags,
+      order.CreatedAt);
 
     await publisher.PublishAsync(ServiceBusPublisher.EventTypes.RegisterPartnerTags, message,
       $"{completed.OrderId}-{ServiceBusPublisher.EventTypes.RegisterPartnerTags}", ct: ct);
