@@ -25,6 +25,7 @@ public class RegisterPartnerTagsStrategy(OrderService orderService, FlowService 
       partner.PartnerId,
       partner.Tags);
 
-    await publisher.PublishAsync(ServiceBusPublisher.EventTypes.RegisterPartnerTags, message, ct: ct);
+    await publisher.PublishAsync(ServiceBusPublisher.EventTypes.RegisterPartnerTags, message,
+      $"{completed.OrderId}-{ServiceBusPublisher.EventTypes.RegisterPartnerTags}", ct: ct);
   }
 }

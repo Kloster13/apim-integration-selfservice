@@ -26,7 +26,14 @@ public enum StepUpdateOutcome
   OrderFailed
 }
 
-public record StepUpdateResult(StepUpdateOutcome Outcome, string IntegrationName, string? NextServiceName = null);
+/// <param name="ErrorCode">Set on <see cref="StepUpdateOutcome.OrderFailed"/>: the code stored on the failed step.</param>
+/// <param name="UserMessage">Set on <see cref="StepUpdateOutcome.OrderFailed"/>: the text stored on the failed step.</param>
+public record StepUpdateResult(
+  StepUpdateOutcome Outcome,
+  string IntegrationName,
+  string? NextServiceName = null,
+  string? ErrorCode = null,
+  string? UserMessage = null);
 
 public class OrderService(
   IOrderRepository orderRepo,
@@ -67,7 +74,7 @@ public class OrderService(
     var message = new CreateSubscriptionMessage(orderToCreate.Id, type.Name, orderToCreate.PartnerName, names,
       orderToCreate.RequestedBy);
     await messagePublisher.PublishAsync(ServiceBusPublisher.EventTypes.CreateSubscription, message,
-      $"{orderToCreate.Id}-{nameof(message.GetType)}", null, ct);
+      $"{orderToCreate.Id}-{ServiceBusPublisher.EventTypes.CreateSubscription}", null, ct);
 
     await MarkFirstStepDispatchedAsync(orderToCreate.Id, ct);
 
@@ -128,6 +135,12 @@ public class OrderService(
                ?? throw new NotFoundException($"Order {message.OrderId} has no step '{message.ServiceName}'");
 
     var target = message.Succeeded ? StepStatus.Completed : StepStatus.Failed;
+
+    // The same update again: an earlier delivery saved it, but publishing what follows (the next command or the
+    // end-of-order event) may have failed after the save. Give the same outcome again so the caller repeats that.
+    if (step.Status == target)
+      return Replay(order, step, message, integrationName);
+
     if (!StatusTransitions.CanMove(step.Status, target))
       return new StepUpdateResult(StepUpdateOutcome.Ignored, integrationName);
 
@@ -141,11 +154,12 @@ public class OrderService(
     if (!message.Succeeded)
     {
       SetOrderStatus(order, OrderStatus.Failed);
-      result = new StepUpdateResult(StepUpdateOutcome.OrderFailed, integrationName);
+      result = new StepUpdateResult(StepUpdateOutcome.OrderFailed, integrationName, ErrorCode: step.ErrorCode,
+        UserMessage: step.UserMessage);
     }
     else
     {
-      var next = order.Steps.Where(s => s.StepOrder > step.StepOrder).MinBy(s => s.StepOrder);
+      var next = NextStep(order, step);
       if (next is null)
       {
         SetOrderStatus(order, OrderStatus.Completed);
@@ -179,7 +193,91 @@ public class OrderService(
 
     if (order.Status == OrderStatus.Received)
       order.Status = OrderStatus.InProgress;
-    await uow.SaveChangesAsync(ct);
+
+    try
+    {
+      await uow.SaveChangesAsync(ct);
+    }
+    catch (ConcurrencyConflictException)
+    {
+      // A fast worker answered before this mark was saved, and the consumer has already moved the order on.
+      // That state is newer than this one, so the mark is dropped.
+    }
+  }
+
+  /// <summary>Ids of active orders where no step has changed since <paramref name="cutoff"/>.</summary>
+  public Task<IReadOnlyList<Guid>> GetIdleOrderIdsAsync(DateTimeOffset cutoff, CancellationToken ct = default) =>
+    orderRepo.GetIdsOfActiveOrdersIdleSinceAsync(cutoff, ct);
+
+  /// <summary>
+  /// Fails the order if its current step has not changed since <paramref name="cutoff"/>, so the order does not stay
+  /// in progress for ever when a worker never answers or its answer is lost. The steps after it are not started.
+  /// </summary>
+  /// <returns>The message to publish, or null if the order moved on in the meantime or was changed by someone else.</returns>
+  public async Task<OrderFailedMessage?> FailIfTimedOutAsync(Guid orderId, DateTimeOffset cutoff,
+    CancellationToken ct = default)
+  {
+    var order = await orderRepo.GetTrackedWithStepsAsync(orderId, ct);
+    if (order is null || order.Status is not (OrderStatus.Received or OrderStatus.InProgress))
+      return null;
+
+    // The current step is the first one that has not ended. Received counts too: it covers an order whose first
+    // command was never published.
+    var current = order.Steps
+      .Where(s => s.Status is StepStatus.Received or StepStatus.InProgress)
+      .MinBy(s => s.StepOrder);
+    if (current is null || current.UpdatedAt >= cutoff)
+      return null;
+
+    current.Status = StepStatus.Failed;
+    current.ErrorCode = StepErrorCodes.Timeout;
+    current.UserMessage = StepErrorMessages.Timeout;
+    current.UpdatedAt = DateTimeOffset.UtcNow;
+    SetOrderStatus(order, OrderStatus.Failed);
+
+    try
+    {
+      await uow.SaveChangesAsync(ct);
+    }
+    catch (ConcurrencyConflictException)
+    {
+      // The worker answered while this ran. Its answer wins, and the next check looks at the order again.
+      return null;
+    }
+
+    return new OrderFailedMessage(order.Id, order.RequestedBy, current.ServiceName, StepErrorCodes.Timeout,
+      StepErrorMessages.Timeout);
+  }
+
+  private static OrderStep? NextStep(Order order, OrderStep step) =>
+    order.Steps.Where(s => s.StepOrder > step.StepOrder).MinBy(s => s.StepOrder);
+
+  /// <summary>
+  /// The outcome of an update that is already saved, worked out from the saved state. Ignored when the order has
+  /// moved on since, so a stale duplicate never starts a step twice.
+  /// </summary>
+  private static StepUpdateResult Replay(Order order, OrderStep step, OrderStepUpdated message, string integrationName)
+  {
+    var ignored = new StepUpdateResult(StepUpdateOutcome.Ignored, integrationName);
+
+    if (step.Status == StepStatus.Failed)
+    {
+      // A step failed by the timeout has its own code. A late failure from the worker must not notify again.
+      return order.Status == OrderStatus.Failed && step.ErrorCode == message.ErrorCode
+        ? new StepUpdateResult(StepUpdateOutcome.OrderFailed, integrationName, ErrorCode: step.ErrorCode,
+          UserMessage: step.UserMessage)
+        : ignored;
+    }
+
+    var next = NextStep(order, step);
+    if (next is null)
+      return order.Status == OrderStatus.Completed
+        ? new StepUpdateResult(StepUpdateOutcome.OrderCompleted, integrationName)
+        : ignored;
+
+    return next.Status == StepStatus.InProgress && order.Status == OrderStatus.InProgress
+      ? new StepUpdateResult(StepUpdateOutcome.Advanced, integrationName, next.ServiceName)
+      : ignored;
   }
 
   private static void SetOrderStatus(Order order, OrderStatus status)

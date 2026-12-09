@@ -1,4 +1,5 @@
 using Entities;
+using Entities.Enums;
 using Microsoft.EntityFrameworkCore;
 using Contracts;
 using Contracts.RepositoryContracts;
@@ -38,4 +39,12 @@ public class OrderRepository(AppDbContext context) : IOrderRepository
       .Include(x=>x.IntegrationType)
       .Where(o => o.RequestedBy == requestedByMail)
       .OrderByDescending(o => o.CreatedAt).ToListAsync(ct);
+
+  public async Task<IReadOnlyList<Guid>> GetIdsOfActiveOrdersIdleSinceAsync(DateTimeOffset cutoff,
+    CancellationToken ct = default) =>
+    await context.Orders.AsNoTracking()
+      .Where(o => o.Status == OrderStatus.Received || o.Status == OrderStatus.InProgress)
+      .Where(o => o.Steps.All(s => s.UpdatedAt < cutoff))
+      .Select(o => o.Id)
+      .ToListAsync(ct);
 }

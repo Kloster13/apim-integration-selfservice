@@ -32,6 +32,8 @@ builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<IntegrationService>();
 builder.Services.AddScoped<OrderUpdatedHandler>();
 builder.Services.AddHostedService<OrderUpdatedConsumer>();
+builder.Services.Configure<StepTimeoutOptions>(builder.Configuration.GetSection("StepTimeout"));
+builder.Services.AddHostedService<StepTimeoutWatchdog>();
 
 
 var app = builder.Build();

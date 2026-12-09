@@ -19,6 +19,7 @@ public static class StepErrorCodes
   public const string AlreadyExists = "ALREADY_EXISTS";
   public const string InvalidPartnerName = "INVALID_PARTNER_NAME";
   public const string TemporaryFailure = "TEMPORARY_FAILURE";
+  public const string Timeout = "TIMEOUT";
   public const string Unexpected = "UNEXPECTED";
 }
 
@@ -34,6 +35,9 @@ public static class StepErrorMessages
 
   public const string TemporaryFailure =
     "The order could not be completed right now. Try again later, or contact support and quote the order number.";
+
+  public const string Timeout =
+    "The order could not be completed because a step did not finish in time. Contact support and quote the order number.";
 
   public const string Unexpected =
     "Something went wrong while processing the order. Contact support and quote the order number.";

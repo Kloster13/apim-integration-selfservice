@@ -18,6 +18,7 @@ public class CreateEntraIdAccessStrategy(OrderService orderService) : IStepDispa
     var message = new CreateEntraIdAccess(completed.OrderId,
       order.IntegrationType.Name,
       completed.RequestedBy);
-    await publisher.PublishAsync(ServiceBusPublisher.EventTypes.CreateEntraIdAccess, message, ct: ct);
+    await publisher.PublishAsync(ServiceBusPublisher.EventTypes.CreateEntraIdAccess, message,
+      $"{completed.OrderId}-{ServiceBusPublisher.EventTypes.CreateEntraIdAccess}", ct: ct);
   }
 }

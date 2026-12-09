@@ -15,6 +15,9 @@ internal sealed class OrderStepConfiguration : IEntityTypeConfiguration<OrderSte
         builder.Property(x => x.ErrorCode).HasMaxLength(100);
         builder.Property(x => x.UserMessage).HasColumnType("text");
 
+        // See OrderConfiguration: the consumer and the timeout watchdog must not overwrite each other.
+        builder.Property(x => x.Status).IsConcurrencyToken();
+
         builder.HasOne(x => x.Order)
             .WithMany(x => x.Steps)
             .HasForeignKey(x => x.OrderId)
