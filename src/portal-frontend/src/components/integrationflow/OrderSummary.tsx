@@ -4,12 +4,19 @@ type OrderSummaryProps = {
   steps: AnsweredStep[];
   ordered: boolean;
   onConfirm: () => void;
+  onBack: () => void;
+  onNewOrder: () => void;
 };
 
-const OrderSummary = ({ steps, ordered, onConfirm }: OrderSummaryProps) => {
+const OrderSummary = ({
+  steps,
+  ordered,
+  onConfirm,
+  onBack,
+  onNewOrder,
+}: OrderSummaryProps) => {
   return (
     <div className="order-summary">
-      <h3 className="order-summary__title">Summary</h3>
       <ul className="order-summary__list">
         {steps.map((step) => (
           <li key={step.question.id} className="order-summary__row">
@@ -20,11 +27,21 @@ const OrderSummary = ({ steps, ordered, onConfirm }: OrderSummaryProps) => {
       </ul>
 
       {ordered ? (
-        <p className="order-summary__success">Order created.</p>
+        <div className="order-summary__actions">
+          <p className="order-summary__success">Order created.</p>
+          <button className="button" onClick={onNewOrder}>
+            New order
+          </button>
+        </div>
       ) : (
-        <button className="button button--primary" onClick={onConfirm}>
-          Confirm
-        </button>
+        <div className="order-summary__actions">
+          <button className="button" onClick={onBack}>
+            Back
+          </button>
+          <button className="button button--primary" onClick={onConfirm}>
+            Confirm
+          </button>
+        </div>
       )}
     </div>
   );

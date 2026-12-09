@@ -36,7 +36,7 @@ function toAnsweredStep(question: Question, input: AnswerInput): AnsweredStep {
   };
 }
 
-export function useQuestionFlow() {
+export function useQuestionFlow(onOrderCreated: () => void) {
   const [integrationId, setIntegrationId] = useState("");
   const [history, setHistory] = useState<AnsweredStep[]>([]);
   const [flow, setFlow] = useState<FlowState | null>(null);
@@ -72,11 +72,24 @@ export function useQuestionFlow() {
     send(integrationId, [...history, toAnsweredStep(question, input)]);
   }
 
+  function back() {
+    send(integrationId, history.slice(0, -1));
+  }
+
+  function reset() {
+    setIntegrationId("");
+    setHistory([]);
+    setFlow(null);
+    setError(null);
+    setOrdered(false);
+  }
+
   async function confirm() {
     try {
       setError(null);
       await createOrder({ integrationId, requestedBy: CURRENT_USER, answers });
       setOrdered(true);
+      onOrderCreated();
     } catch (e) {
       setError((e as Error).message);
     }
@@ -91,6 +104,8 @@ export function useQuestionFlow() {
     error,
     start,
     submit,
+    back,
+    reset,
     confirm,
   };
 }

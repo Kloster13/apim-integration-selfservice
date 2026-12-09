@@ -22,9 +22,13 @@
     color: $color-heading;
   }
 
-  &__date {
+  &__meta {
     @include label;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
     padding: 6px 12px 0;
+    text-transform: none;
   }
 }
 

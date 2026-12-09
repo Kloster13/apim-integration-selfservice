@@ -7,7 +7,11 @@ import IntegrationSelect from "./IntegrationSelect";
 import OrderSummary from "./OrderSummary";
 import "./IntegrationFlow.scss";
 
-const IntegrationFlow = () => {
+type IntegrationFlowProps = {
+  onOrderCreated: () => void;
+};
+
+const IntegrationFlow = ({ onOrderCreated }: IntegrationFlowProps) => {
   const { integrations, error: integrationsError } = useIntegrations();
   const {
     integrationId,
@@ -18,35 +22,48 @@ const IntegrationFlow = () => {
     error: flowError,
     start,
     submit,
+    back,
+    reset,
     confirm,
-  } = useQuestionFlow();
+  } = useQuestionFlow(onOrderCreated);
 
   return (
     <section className="panel integration-flow">
       <div className="panel__header">
-        <h2 className="panel__title">New integration</h2>
+        <h2 className="panel__title">
+          {isComplete ? "Summary" : "New integration"}
+        </h2>
       </div>
 
       <div className="panel__body">
-        <IntegrationSelect
-          integrations={integrations}
-          value={integrationId}
-          onSelect={start}
-        />
         <ErrorMessage message={integrationsError ?? flowError} />
 
-        <AnsweredQuestionList steps={history} />
-
-        {currentQuestion && (
-          <CurrentQuestion
-            key={currentQuestion.id}
-            question={currentQuestion}
-            onSubmit={submit}
+        {isComplete ? (
+          <OrderSummary
+            steps={history}
+            ordered={ordered}
+            onConfirm={confirm}
+            onBack={back}
+            onNewOrder={reset}
           />
-        )}
+        ) : (
+          <>
+            <IntegrationSelect
+              integrations={integrations}
+              value={integrationId}
+              onSelect={start}
+            />
 
-        {isComplete && (
-          <OrderSummary steps={history} ordered={ordered} onConfirm={confirm} />
+            <AnsweredQuestionList steps={history} />
+
+            {currentQuestion && (
+              <CurrentQuestion
+                key={currentQuestion.id}
+                question={currentQuestion}
+                onSubmit={submit}
+              />
+            )}
+          </>
         )}
       </div>
     </section>

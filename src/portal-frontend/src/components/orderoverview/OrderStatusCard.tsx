@@ -13,8 +13,9 @@ const OrderStatusCard = ({ order }: OrderStatusCardProps) => {
         <h3 className="order-card__name">{order.partnerName}</h3>
         <StatusBadge status={order.status} />
       </div>
-      <div className="order-card__date">
-        Created {new Date(order.createdAt).toLocaleString()}
+      <div className="order-card__meta">
+        <span>Order ID: {order.id}</span>
+        <span>Created {new Date(order.createdAt).toLocaleString()}</span>
       </div>
       <OrderStepList steps={order.steps} />
     </div>

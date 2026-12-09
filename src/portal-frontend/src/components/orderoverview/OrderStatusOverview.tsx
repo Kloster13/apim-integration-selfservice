@@ -1,17 +1,20 @@
-import { CURRENT_USER } from "../../currentUser";
-import { useOrderStatus } from "../../hooks/useOrderStatus";
+import type { OrderStatus } from "../../types";
 import ErrorMessage from "../common/ErrorMessage";
 import OrderStatusCard from "./OrderStatusCard";
 import "./OrderOverview.scss";
 
-const OrderStatusOverview = () => {
-  const { orders, error, reload } = useOrderStatus(CURRENT_USER);
+type OrderStatusOverviewProps = {
+  orders: OrderStatus[];
+  error: string | null;
+  onRefresh: () => void;
+};
 
+const OrderStatusOverview = ({ orders, error, onRefresh }: OrderStatusOverviewProps) => {
   return (
     <section className="panel order-overview">
       <div className="panel__header">
         <h2 className="panel__title">My orders</h2>
-        <button className="button" onClick={reload}>
+        <button className="button" onClick={onRefresh}>
           Refresh
         </button>
       </div>

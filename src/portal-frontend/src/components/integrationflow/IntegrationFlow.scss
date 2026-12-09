@@ -61,16 +61,7 @@
 .order-summary {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding-top: 12px;
-  border-top: 1px solid $color-border;
-
-  &__title {
-    margin: 0;
-    color: $color-heading;
-    font-size: 0.95em;
-    text-align: center;
-  }
+  gap: 16px;
 
   &__list {
     margin: 0;
@@ -93,6 +84,13 @@
     margin-top: 2px;
     font-size: 0.9em;
     font-weight: 500;
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
   }
 
   &__success {
