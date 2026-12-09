@@ -14,6 +14,7 @@ const OrderStatusCard = ({ order }: OrderStatusCardProps) => {
         <StatusBadge status={order.status} />
       </div>
       <div className="order-card__meta">
+        <span>Integration: {order.integrationName}</span>
         <span>Order ID: {order.id}</span>
         <span>Created {new Date(order.createdAt).toLocaleString()}</span>
       </div>

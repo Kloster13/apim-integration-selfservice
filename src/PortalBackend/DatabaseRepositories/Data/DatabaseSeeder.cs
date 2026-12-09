@@ -202,7 +202,7 @@ internal static class SeedIds
   /// <summary>Q2: Can your system exchange GS1 messages over REST and use OAuth 2.0?</summary>
   public static readonly Guid ThreePlQ2 = Guid.Parse("55555555-0000-0000-0000-000000000002");
   /// <summary>Q3: Which environments should be set up?</summary>
-  public static readonly Guid ThreePlQ3 = Guid.Parse("55555555-0000-0000-0000-000000000003");
+  public static readonly Guid ThreePlQ3 = QuestionIds.ThreePlEnvironments;
   /// <summary>Q4: How should Arla send messages to you? (Push/Pull)</summary>
   public static readonly Guid ThreePlQ4 = Guid.Parse("55555555-0000-0000-0000-000000000004");
   /// <summary>Q5: Endpoint for Warehouse Outbound Instructions.</summary>

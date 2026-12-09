@@ -54,6 +54,7 @@ public class OrderService(
       throw new NotSupportedException($"No integration found for: {type.Name}");
 
     var partnerName = flowService.GetPartnerName(flow.Answers);
+    var environments = flowService.GetEnvironments(flow, request.Answers);
 
     var orderToCreate = new Order
     {
@@ -69,9 +70,7 @@ public class OrderService(
     await orderRepo.CreateOrderAsync(orderToCreate, ct);
     await uow.SaveChangesAsync(ct);
 
-    IReadOnlyList<ApimEnvironmentName> names = [ApimEnvironmentName.SB]; // TODO get from frontend
-
-    var message = new CreateSubscriptionMessage(orderToCreate.Id, type.Name, orderToCreate.PartnerName, names,
+    var message = new CreateSubscriptionMessage(orderToCreate.Id, type.Name, orderToCreate.PartnerName, environments,
       orderToCreate.RequestedBy);
     await messagePublisher.PublishAsync(ServiceBusPublisher.EventTypes.CreateSubscription, message,
       $"{orderToCreate.Id}-{ServiceBusPublisher.EventTypes.CreateSubscription}", null, ct);
@@ -115,7 +114,11 @@ public class OrderService(
     foreach (var order in orders)
     {
       var stepsToReturn = order.Steps.Select(step =>
-          new OrderStepStatus(step.Id, step.StepOrder, step.ServiceName, step.Status.ToString(), step.UserMessage))
+        {
+          var info = OrderStepCatalog.Describe(step.ServiceName);
+          return new OrderStepStatus(step.Id, step.StepOrder, step.ServiceName, info.DisplayName, info.Description,
+            step.Status.ToString(), step.UserMessage);
+        })
         .ToList();
       var orderToReturn = new OrderStatusDto(order.Id, order.IntegrationType.Name, order.RequestedBy, order.PartnerName,
         order.CreatedAt, order.Status.ToString(), stepsToReturn);
@@ -302,8 +305,8 @@ public class OrderService(
 
   private void Add3PLOrderSteps(Order order)
   {
-    order.Steps.Add(CreateOrderStep("apim-service", order, 1));
-    order.Steps.Add(CreateOrderStep("entra-id-service", order, 2));
-    order.Steps.Add(CreateOrderStep("key-vault-service", order, 3));
+    order.Steps.Add(CreateOrderStep(OrderStepCatalog.Apim, order, 1));
+    order.Steps.Add(CreateOrderStep(OrderStepCatalog.EntraId, order, 2));
+    order.Steps.Add(CreateOrderStep(OrderStepCatalog.KeyVault, order, 3));
   }
 }

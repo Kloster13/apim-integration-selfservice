@@ -13,5 +13,7 @@ public record OrderStepStatus(
   Guid Id,
   int StepOrder,
   string ServiceName,
+  string DisplayName,
+  string? Description,
   string Status,
-  string? ErrorUserMessage); // TODO add a better description than servicename
+  string? ErrorUserMessage);

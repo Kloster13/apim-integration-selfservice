@@ -57,6 +57,7 @@ export interface ApiError {
 // Order status
 export interface OrderStatus {
   id: string;
+  integrationName: string;
   requestedBy: string;
   partnerName: string;
   createdAt: string;
@@ -68,8 +69,10 @@ export interface OrderStepStatus {
   id: string;
   stepOrder: number;
   serviceName: string;
+  displayName: string;
+  description: string | null;
   status: string;
-  errorUserMessage: string | undefined;
+  errorUserMessage: string | null;
 }
 
 // ---------- To the server ----------

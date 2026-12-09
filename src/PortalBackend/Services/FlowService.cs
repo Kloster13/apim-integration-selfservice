@@ -1,6 +1,7 @@
 using Entities;
 using Contracts.Exceptions;
 using Contracts.RepositoryContracts;
+using Messaging.Dtos;
 using Services.Dtos;
 
 namespace Services;
@@ -61,6 +62,40 @@ public class FlowService(
       throw new FlowValidationException($"Partner name can be at most {MaxPartnerNameLength} characters.",
         QuestionIds.ThreePlPartnerName);
     return partnerName;
+  }
+
+  // Option values of the environments question. Only sandbox is offered today; the others are ready for when
+  // they are added as options.
+  private static readonly Dictionary<string, ApimEnvironmentName> EnvironmentsByOptionValue =
+    new(StringComparer.OrdinalIgnoreCase)
+    {
+      ["sandbox"] = ApimEnvironmentName.SB,
+      ["dev"] = ApimEnvironmentName.DEV,
+      ["qa"] = ApimEnvironmentName.QA,
+      ["prod"] = ApimEnvironmentName.PROD
+    };
+
+  /// <summary>The environments the partner chose in a completed 3PL flow.</summary>
+  /// <param name="answers">The answers the flow was validated from, so the option ids are known to be valid.</param>
+  public IReadOnlyList<ApimEnvironmentName> GetEnvironments(CompletedFlow flow, IReadOnlyList<QuestionAnswerDto> answers)
+  {
+    var questionId = QuestionIds.ThreePlEnvironments;
+    var question = flow.Type.Questions.SingleOrDefault(q => q.Id == questionId)
+                   ?? throw new InvalidOperationException($"Integration type {flow.Type.Name} has no environments question.");
+
+    var environments = answers
+      .Where(a => a.QuestionId == questionId && a.AnswerId is not null)
+      .Select(a => question.AnswerOptions.Single(o => o.Id == a.AnswerId).Value)
+      .Select(value => EnvironmentsByOptionValue.TryGetValue(value, out var env)
+        ? env
+        : throw new FlowValidationException($"Unknown environment '{value}'.", questionId))
+      .Distinct()
+      .ToList();
+
+    if (environments.Count == 0)
+      throw new FlowValidationException("Choose at least one environment.", questionId);
+
+    return environments;
   }
 
   /// <summary>What the Key Vault step needs from the order's answers: the PartnerID and the tags.</summary>

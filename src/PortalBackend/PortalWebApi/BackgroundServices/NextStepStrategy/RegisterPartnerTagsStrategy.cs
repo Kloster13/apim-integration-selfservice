@@ -11,7 +11,7 @@ public class RegisterPartnerTagsStrategy(OrderService orderService, FlowService 
   public async Task DispatchNextStepAsync(IOrderMessagePublisher publisher, OrderStepUpdated completed,
     string nextService, CancellationToken ct)
   {
-    var apim = await orderService.GetStepResultAsync<ApimStepResult>(completed.OrderId, "apim-service", ct);
+    var apim = await orderService.GetStepResultAsync<ApimStepResult>(completed.OrderId, OrderStepCatalog.Apim, ct);
     if (apim.Results.Count == 0)
       throw new InvalidOperationException($"Order {completed.OrderId}: the APIM step returned no subscriptions.");
 

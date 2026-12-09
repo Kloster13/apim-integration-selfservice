@@ -58,8 +58,8 @@ public class OrderUpdatedHandler(
     
     IStepDispatcher? dispatcher = nextService switch
     {
-      "entra-id-service"=>new CreateEntraIdAccessStrategy(orderService),
-      "key-vault-service" => new RegisterPartnerTagsStrategy(orderService, flowService),
+      OrderStepCatalog.EntraId => new CreateEntraIdAccessStrategy(orderService),
+      OrderStepCatalog.KeyVault => new RegisterPartnerTagsStrategy(orderService, flowService),
       _ => null
     };
 

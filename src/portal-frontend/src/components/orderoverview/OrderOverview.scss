@@ -49,6 +49,18 @@
   padding: 6px 0;
   font-size: 0.85em;
 
+  &__name {
+    font-weight: 600;
+    color: $color-heading;
+  }
+
+  &__description {
+    flex-basis: 100%;
+    margin: 0;
+    color: $color-muted;
+    font-size: 0.9em;
+  }
+
   &__error {
     flex-basis: 100%;
     margin: 0;
