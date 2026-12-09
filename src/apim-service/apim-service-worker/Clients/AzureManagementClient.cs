@@ -46,6 +46,36 @@ public class AzureManagementClient(
         inner: null, response.StatusCode);
 
     // The answer is the created subscription, so the result comes from Azure and not from what was sent.
+    var createdSubscription = ParseSubscription(content, subscriptionName);
+    logger.LogInformation("Created APIM subscription {Name} in {Service}", createdSubscription.Name, serviceName);
+    return createdSubscription;
+  }
+
+  public async Task<CreatedSubscription?> GetSubscription(string azureSubscriptionId, string resourceGroupName,
+    string serviceName, string subscriptionName)
+  {
+    var token = await GetTokenAsync(ct: CancellationToken.None);
+
+    using var request = new HttpRequestMessage(HttpMethod.Get,
+      SubscriptionUrl(azureSubscriptionId, resourceGroupName, serviceName, subscriptionName));
+    request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {token}");
+
+    using var response = await httpClient.SendAsync(request);
+    if (response.StatusCode == HttpStatusCode.NotFound)
+      return null;
+
+    // The subscription itself holds no keys (they only come from listSecrets), so the body is safe to log on error.
+    var content = await response.Content.ReadAsStringAsync();
+    if (!response.IsSuccessStatusCode)
+      throw new HttpRequestException(
+        $"APIM returned {(int)response.StatusCode} {response.ReasonPhrase} when reading subscription '{subscriptionName}': {content}",
+        inner: null, response.StatusCode);
+
+    return ParseSubscription(content, subscriptionName);
+  }
+
+  private static CreatedSubscription ParseSubscription(string content, string subscriptionName)
+  {
     using var json = JsonDocument.Parse(content);
     var root = json.RootElement;
     var name = root.GetProperty("name").GetString() ?? subscriptionName;
@@ -58,16 +88,7 @@ public class AzureManagementClient(
       ? created
       : null;
 
-    logger.LogInformation("Created APIM subscription {Name} in {Service}", name, serviceName);
     return new CreatedSubscription(name, displayName, state ?? "active", createdDate, scope ?? "");
-  }
-
-  public async Task<bool> SubscriptionExists(string azureSubscriptionId, string resourceGroupName, string serviceName,
-    string subscriptionName)
-  {
-    var token = await GetTokenAsync(ct: CancellationToken.None);
-    return await SubscriptionExistsAsync(SubscriptionUrl(azureSubscriptionId, resourceGroupName, serviceName, subscriptionName), token,
-      subscriptionName);
   }
 
   public async Task DeleteSubscription(string azureSubscriptionId, string resourceGroupName, string serviceName,

@@ -87,30 +87,45 @@ public class SubscriptionHandler(
       targets.Add((env, config, productId));
     }
 
-    // 2) Fail before creating anything if the subscription already exists in any environment.
-    foreach (var (env, config, _) in targets)
+    // 2) Fail before creating anything if the subscription already exists in any environment, unless this order
+    // created it on an earlier delivery of the same message (see CreatedByThisOrder).
+    var createdBefore = new Dictionary<ApimEnvironmentName, CreatedSubscription>();
+    foreach (var (env, config, productId) in targets)
     {
-      if (await azureClient.SubscriptionExists(config.AzureSubscriptionId, config.ResourceGroupName, config.ServiceName,
-            subscriptionName))
+      var existing = await azureClient.GetSubscription(config.AzureSubscriptionId, config.ResourceGroupName,
+        config.ServiceName, subscriptionName);
+      if (existing is null)
+        continue;
+
+      if (!CreatedByThisOrder(existing, productId, message.OrderCreatedAt))
         throw new StepException(StepErrorCodes.AlreadyExists, StepErrorMessages.AlreadyExists,
           $"APIM subscription '{subscriptionName}' already exists in environment '{env}'.");
+
+      logger.LogInformation(
+        "Order {OrderId}: subscription {SubscriptionName} in {Env} was created by this order on an earlier delivery",
+        message.OrderId, subscriptionName, env);
+      createdBefore[env] = existing;
     }
 
-    // 3) Create. If one environment fails, the ones already created are removed again.
+    // 3) Create. If one environment fails, the ones created in this run are removed again. A subscription from an
+    // earlier delivery is not created again, but its key is still saved, in case that delivery stopped before it.
     var createdTargets = new List<(ApimEnvironmentName Env, ApimEnvironment Config)>();
     try
     {
       foreach (var (env, config, productId) in targets)
       {
-        var created = await azureClient.CreateSubscription(
-          azureSubscriptionId: config.AzureSubscriptionId,
-          resourceGroupName: config.ResourceGroupName,
-          serviceName: config.ServiceName,
-          productId: productId,
-          subscriptionName: subscriptionName);
+        if (!createdBefore.TryGetValue(env, out var created))
+        {
+          created = await azureClient.CreateSubscription(
+            azureSubscriptionId: config.AzureSubscriptionId,
+            resourceGroupName: config.ResourceGroupName,
+            serviceName: config.ServiceName,
+            productId: productId,
+            subscriptionName: subscriptionName);
 
-        // Registered right away, so a failure in the key or secret step below still rolls the subscription back.
-        createdTargets.Add((env, config));
+          // Registered right away, so a failure in the key or secret step below still rolls the subscription back.
+          createdTargets.Add((env, config));
+        }
 
         var secretName = $"{subscriptionName}-{env.ToString()}";
         var primaryKey =
@@ -128,6 +143,20 @@ public class SubscriptionHandler(
 
     return toReturn;
   }
+
+  // Allows for the clock in Azure being a little behind the portal's, where the order time comes from.
+  private static readonly TimeSpan ClockSkew = TimeSpan.FromMinutes(5);
+
+  /// <summary>
+  /// An existing subscription is this order's own when it was created after the order was placed and is on the
+  /// product this order asks for. One created earlier belongs to someone else, as does one with no created date.
+  /// A message without the order time (sent before the field existed) never claims a subscription.
+  /// </summary>
+  private static bool CreatedByThisOrder(CreatedSubscription existing, string productId, DateTimeOffset orderCreatedAt) =>
+    orderCreatedAt != default
+    && existing.CreatedDate is { } createdDate
+    && createdDate >= orderCreatedAt - ClockSkew
+    && existing.Scope.EndsWith($"/products/{productId}", StringComparison.OrdinalIgnoreCase);
 
   // The tags the existing APIM secrets carry. Owner is not set: the subscription is created without an owner.
   private static Dictionary<string, string> BuildSecretTags(CreatedSubscription created, string productId)

@@ -5,8 +5,9 @@ public interface IAzureManagementClient
   Task<CreatedSubscription> CreateSubscription(string azureSubscriptionId, string resourceGroupName, string serviceName,
     string productId, string subscriptionName);
 
-  /// <summary>True if the APIM subscription already exists in the given service.</summary>
-  Task<bool> SubscriptionExists(string azureSubscriptionId, string resourceGroupName, string serviceName, string subscriptionName);
+  /// <summary>The APIM subscription as Azure has it, or null if it does not exist in the given service.</summary>
+  Task<CreatedSubscription?> GetSubscription(string azureSubscriptionId, string resourceGroupName, string serviceName,
+    string subscriptionName);
 
   /// <summary>Deletes the APIM subscription. A subscription that is already gone counts as deleted.</summary>
   Task DeleteSubscription(string azureSubscriptionId, string resourceGroupName, string serviceName, string subscriptionName);
@@ -15,5 +16,5 @@ public interface IAzureManagementClient
   Task<string> GetPrimaryKey(string azureSubscriptionId, string resourceGroupName, string serviceName, string subscriptionName);
 }
 
-/// <summary>The APIM subscription as Azure returned it after creation.</summary>
+/// <summary>An APIM subscription as Azure returned it, after creating it or when reading it.</summary>
 public record CreatedSubscription(string Name, string DisplayName, string State, DateTimeOffset? CreatedDate, string Scope);

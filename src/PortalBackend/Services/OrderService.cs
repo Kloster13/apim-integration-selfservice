@@ -71,7 +71,7 @@ public class OrderService(
     await uow.SaveChangesAsync(ct);
 
     var message = new CreateSubscriptionMessage(orderToCreate.Id, type.Name, orderToCreate.PartnerName, environments,
-      orderToCreate.RequestedBy);
+      orderToCreate.RequestedBy, orderToCreate.CreatedAt);
     await messagePublisher.PublishAsync(ServiceBusPublisher.EventTypes.CreateSubscription, message,
       $"{orderToCreate.Id}-{ServiceBusPublisher.EventTypes.CreateSubscription}", null, ct);
 

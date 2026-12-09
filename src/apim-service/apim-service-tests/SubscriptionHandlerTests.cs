@@ -23,6 +23,13 @@ public class SubscriptionHandlerTests
 
   private static readonly DateTimeOffset CreatedAt = new(2025, 1, 6, 10, 21, 29, TimeSpan.FromHours(1));
 
+  // When the order in Message() was placed: a little before the subscriptions in these tests are created.
+  private static readonly DateTimeOffset OrderCreatedAt = CreatedAt.AddSeconds(-30);
+
+  // A subscription with the same name that was there long before the order: it belongs to someone else.
+  private static readonly CreatedSubscription SomeoneElses = new("3PL-AcmeLogistics", "Someone else's", "active",
+    OrderCreatedAt.AddDays(-30), "/products/product-sb");
+
   private readonly Mock<IAzureManagementClient> azure = new();
   private readonly Mock<IKeyVaultClient> keyVault = new();
   private readonly Mock<IOrderMessagePublisher> publisher = new();
@@ -63,11 +70,11 @@ public class SubscriptionHandlerTests
         CancellationToken _) => published.Add((eventType, payload)))
       .Returns(Task.CompletedTask);
 
-    azure.Setup(a => a.SubscriptionExists(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+    azure.Setup(a => a.GetSubscription(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
       .Returns((string _, string _, string service, string _) =>
       {
         calls.Add($"exists:{service}");
-        return Task.FromResult(false);
+        return Task.FromResult<CreatedSubscription?>(null);
       });
 
     azure.Setup(a => a.CreateSubscription(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
@@ -110,7 +117,8 @@ public class SubscriptionHandlerTests
     ApimEnvironmentName[]? environments = null,
     string integrationName = "3PL",
     string partnerName = "Acme Logistics") =>
-    new(Guid.NewGuid(), integrationName, partnerName, environments ?? [ApimEnvironmentName.SB], "user@example.com");
+    new(Guid.NewGuid(), integrationName, partnerName, environments ?? [ApimEnvironmentName.SB], "user@example.com",
+      OrderCreatedAt);
 
   private static ApimEnvironmentName[] BothEnvironments => [ApimEnvironmentName.SB, ApimEnvironmentName.QA];
 
@@ -277,7 +285,7 @@ public class SubscriptionHandlerTests
     await CreateHandler().HandleCreateSubscriptionAsync(Message(integrationName: integration, partnerName: partner), 1,
       CancellationToken.None);
 
-    azure.Verify(a => a.SubscriptionExists("sub-sb", "rg-sb", "apim-sb", expected), Times.Once);
+    azure.Verify(a => a.GetSubscription("sub-sb", "rg-sb", "apim-sb", expected), Times.Once);
     azure.Verify(a => a.CreateSubscription("sub-sb", "rg-sb", "apim-sb", "any-product", expected), Times.Once);
   }
 
@@ -463,7 +471,7 @@ public class SubscriptionHandlerTests
   [Fact]
   public async Task ExistingSubscription_FailsTheStepAndCreatesNothing()
   {
-    azure.Setup(a => a.SubscriptionExists("sub-sb", "rg-sb", "apim-sb", "3PL-AcmeLogistics")).ReturnsAsync(true);
+    azure.Setup(a => a.GetSubscription("sub-sb", "rg-sb", "apim-sb", "3PL-AcmeLogistics")).ReturnsAsync(SomeoneElses);
 
     await CreateHandler().HandleCreateSubscriptionAsync(Message(), 1, CancellationToken.None);
 
@@ -478,7 +486,7 @@ public class SubscriptionHandlerTests
   [Fact]
   public async Task ExistingSubscriptionInSecondEnvironment_CreatesNothingInTheFirst()
   {
-    azure.Setup(a => a.SubscriptionExists("sub-qa", "rg-qa", "apim-qa", "3PL-AcmeLogistics")).ReturnsAsync(true);
+    azure.Setup(a => a.GetSubscription("sub-qa", "rg-qa", "apim-qa", "3PL-AcmeLogistics")).ReturnsAsync(SomeoneElses);
 
     await CreateHandler().HandleCreateSubscriptionAsync(Message(BothEnvironments), 1, CancellationToken.None);
 
@@ -491,13 +499,123 @@ public class SubscriptionHandlerTests
   [Fact]
   public async Task ExistingSubscription_IsNeverOverwrittenOrDeleted()
   {
-    azure.Setup(a => a.SubscriptionExists(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
-      It.IsAny<string>())).ReturnsAsync(true);
+    azure.Setup(a => a.GetSubscription(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+      It.IsAny<string>())).ReturnsAsync(SomeoneElses);
 
     await CreateHandler().HandleCreateSubscriptionAsync(Message(BothEnvironments), 1, CancellationToken.None);
 
     azure.Verify(a => a.DeleteSubscription(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
       It.IsAny<string>()), Times.Never);
+  }
+
+  // ---------- redelivery: the subscription was created by this order before ----------
+
+  private void SetupExisting(string env, DateTimeOffset? created, string product)
+  {
+    var existing = new CreatedSubscription("3PL-AcmeLogistics", "Existing display", "active", created,
+      $"/subscriptions/x/products/{product}");
+    azure.Setup(a => a.GetSubscription($"sub-{env}", $"rg-{env}", $"apim-{env}", "3PL-AcmeLogistics"))
+      .ReturnsAsync(existing);
+  }
+
+  [Fact]
+  public async Task Redelivery_SubscriptionCreatedAfterTheOrder_CompletesWithoutCreatingAgain()
+  {
+    SetupExisting("sb", OrderCreatedAt.AddSeconds(5), "product-sb");
+
+    await CreateHandler().HandleCreateSubscriptionAsync(Message(), 2, CancellationToken.None);
+
+    var update = SinglePublished(ServiceBusPublisher.EventTypes.StepCompleted);
+    var result = update.Result!.Value.Deserialize<ApimStepResult>(new JsonSerializerOptions(JsonSerializerDefaults.Web));
+    var entry = Assert.Single(result!.Results);
+    Assert.Equal("3PL-AcmeLogistics", entry.ApimSubscriptionName);
+    Assert.Equal("Existing display", entry.DisplayName);
+    Assert.Equal("product-sb", entry.ApiProduct);
+    Assert.DoesNotContain(calls, c => c.StartsWith("create:"));
+  }
+
+  [Fact]
+  public async Task Redelivery_StillSavesTheKey_InCaseTheEarlierDeliveryStoppedBeforeIt()
+  {
+    SetupExisting("sb", OrderCreatedAt.AddSeconds(5), "product-sb");
+
+    await CreateHandler().HandleCreateSubscriptionAsync(Message(), 2, CancellationToken.None);
+
+    var secret = Assert.Single(secrets);
+    Assert.Equal(SbVault, secret.Vault);
+    Assert.Equal("3PL-AcmeLogistics-SB", secret.Name);
+    Assert.Equal(PrimaryKey, secret.Value);
+  }
+
+  [Fact]
+  public async Task Redelivery_AllowsTheAzureClockToBeALittleBehind()
+  {
+    SetupExisting("sb", OrderCreatedAt.AddMinutes(-2), "product-sb");
+
+    await CreateHandler().HandleCreateSubscriptionAsync(Message(), 2, CancellationToken.None);
+
+    SinglePublished(ServiceBusPublisher.EventTypes.StepCompleted);
+  }
+
+  [Theory]
+  [InlineData(-60, "product-sb")] // created an hour before the order
+  [InlineData(5, "other-product")] // created after the order, but on another product
+  public async Task ExistingSubscription_NotFromThisOrder_FailsTheStep(int minutesAfterOrder, string product)
+  {
+    SetupExisting("sb", OrderCreatedAt.AddMinutes(minutesAfterOrder), product);
+
+    await CreateHandler().HandleCreateSubscriptionAsync(Message(), 1, CancellationToken.None);
+
+    var update = SinglePublished(ServiceBusPublisher.EventTypes.StepFailed);
+    Assert.Equal(StepErrorCodes.AlreadyExists, update.ErrorCode);
+    Assert.DoesNotContain(calls, c => c.StartsWith("create:") || c.StartsWith("secret:"));
+  }
+
+  [Fact]
+  public async Task MessageWithoutOrderTime_NeverClaimsAnExistingSubscription()
+  {
+    SetupExisting("sb", OrderCreatedAt.AddSeconds(5), "product-sb");
+    var message = Message() with { OrderCreatedAt = default };
+
+    await CreateHandler().HandleCreateSubscriptionAsync(message, 2, CancellationToken.None);
+
+    Assert.Equal(StepErrorCodes.AlreadyExists, SinglePublished(ServiceBusPublisher.EventTypes.StepFailed).ErrorCode);
+  }
+
+  [Fact]
+  public async Task ExistingSubscription_WithoutACreatedDate_FailsTheStep()
+  {
+    SetupExisting("sb", created: null, "product-sb");
+
+    await CreateHandler().HandleCreateSubscriptionAsync(Message(), 1, CancellationToken.None);
+
+    Assert.Equal(StepErrorCodes.AlreadyExists, SinglePublished(ServiceBusPublisher.EventTypes.StepFailed).ErrorCode);
+  }
+
+  [Fact]
+  public async Task Redelivery_WithOneEnvironmentDone_CreatesOnlyTheOtherAndReportsBoth()
+  {
+    SetupExisting("sb", OrderCreatedAt.AddSeconds(5), "product-sb");
+
+    await CreateHandler().HandleCreateSubscriptionAsync(Message(BothEnvironments), 2, CancellationToken.None);
+
+    var update = SinglePublished(ServiceBusPublisher.EventTypes.StepCompleted);
+    var result = update.Result!.Value.Deserialize<ApimStepResult>(new JsonSerializerOptions(JsonSerializerDefaults.Web));
+    Assert.Equal([ApimEnvironmentName.SB, ApimEnvironmentName.QA], result!.Results.Select(r => r.Environment));
+    Assert.DoesNotContain("create:apim-sb", calls);
+    Assert.Contains("create:apim-qa", calls);
+  }
+
+  [Fact]
+  public async Task Redelivery_FailureInTheNewEnvironment_DoesNotDeleteTheOneCreatedBefore()
+  {
+    SetupExisting("sb", OrderCreatedAt.AddSeconds(5), "product-sb");
+    SetupCreateThrows("apim-qa", new HttpRequestException("bad request", null, HttpStatusCode.BadRequest));
+
+    await CreateHandler().HandleCreateSubscriptionAsync(Message(BothEnvironments), 2, CancellationToken.None);
+
+    SinglePublished(ServiceBusPublisher.EventTypes.StepFailed);
+    Assert.DoesNotContain(calls, c => c.StartsWith("delete:"));
   }
 
   // ---------- permanent failures ----------
@@ -761,8 +879,8 @@ public class SubscriptionHandlerTests
   [Fact]
   public async Task BusinessErrors_AreNeverRetried()
   {
-    azure.Setup(a => a.SubscriptionExists(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
-      It.IsAny<string>())).ReturnsAsync(true);
+    azure.Setup(a => a.GetSubscription(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+      It.IsAny<string>())).ReturnsAsync(SomeoneElses);
 
     await CreateHandler().HandleCreateSubscriptionAsync(Message(), 1, CancellationToken.None);
 
