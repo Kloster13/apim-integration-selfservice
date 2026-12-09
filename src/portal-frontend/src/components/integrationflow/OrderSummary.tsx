@@ -4,7 +4,7 @@ type OrderSummaryProps = {
   steps: AnsweredStep[];
   ordered: boolean;
   onConfirm: () => void;
-  onBack: () => void;
+  onEdit: (index: number) => void;
   onNewOrder: () => void;
 };
 
@@ -12,15 +12,25 @@ const OrderSummary = ({
   steps,
   ordered,
   onConfirm,
-  onBack,
+  onEdit,
   onNewOrder,
 }: OrderSummaryProps) => {
   return (
     <div className="order-summary">
       <ul className="order-summary__list">
-        {steps.map((step) => (
+        {steps.map((step, index) => (
           <li key={step.question.id} className="order-summary__row">
-            <span className="order-summary__question">{step.question.text}</span>
+            <div className="order-summary__header">
+              <span className="order-summary__question">{step.question.text}</span>
+              {!ordered && (
+                <button
+                  className="button order-summary__edit"
+                  onClick={() => onEdit(index)}
+                >
+                  Edit
+                </button>
+              )}
+            </div>
             <span className="order-summary__answer">{step.value}</span>
           </li>
         ))}
@@ -35,7 +45,7 @@ const OrderSummary = ({
         </div>
       ) : (
         <div className="order-summary__actions">
-          <button className="button" onClick={onBack}>
+          <button className="button" onClick={() => onEdit(steps.length - 1)}>
             Back
           </button>
           <button className="button button--primary" onClick={onConfirm}>

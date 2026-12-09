@@ -4,21 +4,23 @@ import { CURRENT_USER } from "../currentUser";
 import { QuestionType } from "../types";
 import type { FlowState, Question, QuestionAnswer } from "../types";
 
-export type AnsweredStep = {
-  question: Question;
-  answers: QuestionAnswer[];
-  value: string;
-};
-
 export type AnswerInput = {
   text: string;
   picked: string[];
+};
+
+export type AnsweredStep = {
+  question: Question;
+  input: AnswerInput;
+  answers: QuestionAnswer[];
+  value: string;
 };
 
 function toAnsweredStep(question: Question, input: AnswerInput): AnsweredStep {
   if (question.questionType === QuestionType.TextInput) {
     return {
       question,
+      input,
       answers: [{ questionId: question.id, answerId: null, answerValue: input.text }],
       value: input.text,
     };
@@ -27,6 +29,7 @@ function toAnsweredStep(question: Question, input: AnswerInput): AnsweredStep {
   const pickedOptions = question.options.filter((o) => input.picked.includes(o.id));
   return {
     question,
+    input,
     answers: pickedOptions.map((o) => ({
       questionId: question.id,
       answerId: o.id,
@@ -36,24 +39,26 @@ function toAnsweredStep(question: Question, input: AnswerInput): AnsweredStep {
   };
 }
 
+function fetchFlow(integrationId: string, steps: AnsweredStep[]) {
+  return getNextQuestion({
+    integrationId,
+    requestedBy: CURRENT_USER,
+    answers: steps.flatMap((step) => step.answers),
+  });
+}
+
 export function useQuestionFlow(onOrderCreated: () => void) {
   const [integrationId, setIntegrationId] = useState("");
   const [history, setHistory] = useState<AnsweredStep[]>([]);
   const [flow, setFlow] = useState<FlowState | null>(null);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ordered, setOrdered] = useState(false);
-
-  const answers = history.flatMap((step) => step.answers);
 
   async function send(id: string, newHistory: AnsweredStep[]) {
     try {
       setError(null);
-      const nextFlow = await getNextQuestion({
-        integrationId: id,
-        requestedBy: CURRENT_USER,
-        answers: newHistory.flatMap((step) => step.answers),
-      });
-      setFlow(nextFlow);
+      setFlow(await fetchFlow(id, newHistory));
       setHistory(newHistory);
       setOrdered(false);
     } catch (e) {
@@ -63,6 +68,7 @@ export function useQuestionFlow(onOrderCreated: () => void) {
 
   function start(id: string) {
     setIntegrationId(id);
+    setEditingIndex(null);
     send(id, []);
   }
 
@@ -72,14 +78,44 @@ export function useQuestionFlow(onOrderCreated: () => void) {
     send(integrationId, [...history, toAnsweredStep(question, input)]);
   }
 
-  function back() {
-    send(integrationId, history.slice(0, -1));
+  function startEdit(index: number) {
+    setEditingIndex(index);
+  }
+
+  function cancelEdit() {
+    setEditingIndex(null);
+  }
+
+  // Keeps the answers before the edited one, then reuses old answers
+  // for as long as the backend asks questions that were answered before.
+  async function saveEdit(index: number, input: AnswerInput) {
+    try {
+      setError(null);
+      let steps = [...history.slice(0, index), toAnsweredStep(history[index].question, input)];
+      let nextFlow = await fetchFlow(integrationId, steps);
+
+      while (nextFlow.nextQuestion) {
+        const nextId = nextFlow.nextQuestion.id;
+        const previous = history.find((step) => step.question.id === nextId);
+        if (!previous) break;
+
+        steps = [...steps, previous];
+        nextFlow = await fetchFlow(integrationId, steps);
+      }
+
+      setHistory(steps);
+      setFlow(nextFlow);
+      setEditingIndex(null);
+    } catch (e) {
+      setError((e as Error).message);
+    }
   }
 
   function reset() {
     setIntegrationId("");
     setHistory([]);
     setFlow(null);
+    setEditingIndex(null);
     setError(null);
     setOrdered(false);
   }
@@ -87,7 +123,11 @@ export function useQuestionFlow(onOrderCreated: () => void) {
   async function confirm() {
     try {
       setError(null);
-      await createOrder({ integrationId, requestedBy: CURRENT_USER, answers });
+      await createOrder({
+        integrationId,
+        requestedBy: CURRENT_USER,
+        answers: history.flatMap((step) => step.answers),
+      });
       setOrdered(true);
       onOrderCreated();
     } catch (e) {
@@ -95,16 +135,21 @@ export function useQuestionFlow(onOrderCreated: () => void) {
     }
   }
 
+  const isEditing = editingIndex !== null;
+
   return {
     integrationId,
     history,
-    currentQuestion: flow?.nextQuestion ?? null,
-    isComplete: flow?.isComplete ?? false,
+    currentQuestion: isEditing ? null : (flow?.nextQuestion ?? null),
+    isComplete: !isEditing && (flow?.isComplete ?? false),
+    editingIndex,
     ordered,
     error,
     start,
     submit,
-    back,
+    startEdit,
+    cancelEdit,
+    saveEdit,
     reset,
     confirm,
   };

@@ -1,16 +1,42 @@
-import type { AnsweredStep } from "../../hooks/useQuestionFlow";
+import type { AnswerInput, AnsweredStep } from "../../hooks/useQuestionFlow";
 import AnsweredQuestionCard from "./AnsweredQuestionCard";
+import QuestionForm from "./QuestionForm";
 
 type AnsweredQuestionListProps = {
   steps: AnsweredStep[];
+  editingIndex: number | null;
+  onEdit: (index: number) => void;
+  onSaveEdit: (index: number, input: AnswerInput) => void;
+  onCancelEdit: () => void;
 };
 
-const AnsweredQuestionList = ({ steps }: AnsweredQuestionListProps) => {
+const AnsweredQuestionList = ({
+  steps,
+  editingIndex,
+  onEdit,
+  onSaveEdit,
+  onCancelEdit,
+}: AnsweredQuestionListProps) => {
   return (
     <div className="answered-list">
-      {steps.map((step) => (
-        <AnsweredQuestionCard key={step.question.id} step={step} />
-      ))}
+      {steps.map((step, index) =>
+        index === editingIndex ? (
+          <QuestionForm
+            key={step.question.id}
+            question={step.question}
+            initialInput={step.input}
+            submitLabel="Save"
+            onSubmit={(input) => onSaveEdit(index, input)}
+            onCancel={onCancelEdit}
+          />
+        ) : (
+          <AnsweredQuestionCard
+            key={step.question.id}
+            step={step}
+            onEdit={() => onEdit(index)}
+          />
+        ),
+      )}
     </div>
   );
 };

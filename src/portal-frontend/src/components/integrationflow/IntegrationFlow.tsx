@@ -1,10 +1,10 @@
 import { useIntegrations } from "../../hooks/useIntegrations";
 import { useQuestionFlow } from "../../hooks/useQuestionFlow";
 import AnsweredQuestionList from "./AnsweredQuestionList";
-import CurrentQuestion from "./CurrentQuestion";
 import ErrorMessage from "../common/ErrorMessage";
 import IntegrationSelect from "./IntegrationSelect";
 import OrderSummary from "./OrderSummary";
+import QuestionForm from "./QuestionForm";
 import "./IntegrationFlow.scss";
 
 type IntegrationFlowProps = {
@@ -18,11 +18,14 @@ const IntegrationFlow = ({ onOrderCreated }: IntegrationFlowProps) => {
     history,
     currentQuestion,
     isComplete,
+    editingIndex,
     ordered,
     error: flowError,
     start,
     submit,
-    back,
+    startEdit,
+    cancelEdit,
+    saveEdit,
     reset,
     confirm,
   } = useQuestionFlow(onOrderCreated);
@@ -43,7 +46,7 @@ const IntegrationFlow = ({ onOrderCreated }: IntegrationFlowProps) => {
             steps={history}
             ordered={ordered}
             onConfirm={confirm}
-            onBack={back}
+            onEdit={startEdit}
             onNewOrder={reset}
           />
         ) : (
@@ -54,12 +57,19 @@ const IntegrationFlow = ({ onOrderCreated }: IntegrationFlowProps) => {
               onSelect={start}
             />
 
-            <AnsweredQuestionList steps={history} />
+            <AnsweredQuestionList
+              steps={history}
+              editingIndex={editingIndex}
+              onEdit={startEdit}
+              onSaveEdit={saveEdit}
+              onCancelEdit={cancelEdit}
+            />
 
             {currentQuestion && (
-              <CurrentQuestion
+              <QuestionForm
                 key={currentQuestion.id}
                 question={currentQuestion}
+                submitLabel="Next"
                 onSubmit={submit}
               />
             )}

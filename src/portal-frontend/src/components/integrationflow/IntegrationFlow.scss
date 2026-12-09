@@ -17,8 +17,16 @@
   flex-direction: column;
   padding: 8px 0;
 
+  &__header {
+    @include question-header;
+  }
+
   &__question {
     @include label;
+  }
+
+  &__edit {
+    @include small-button;
   }
 
   &__answer {
@@ -28,8 +36,8 @@
   }
 }
 
-// The question being answered right now
-.current-question {
+// Form for answering a question (new answer or editing an old one)
+.question-form {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -49,7 +57,13 @@
 
   &__actions {
     display: flex;
+    align-items: center;
+    gap: 12px;
   }
+}
+
+.answered-list .question-form {
+  margin: 8px 0;
 }
 
 .choice-answer {
@@ -76,8 +90,16 @@
     padding: 8px 0;
   }
 
+  &__header {
+    @include question-header;
+  }
+
   &__question {
     @include label;
+  }
+
+  &__edit {
+    @include small-button;
   }
 
   &__answer {
