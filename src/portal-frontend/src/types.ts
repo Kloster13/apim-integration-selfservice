@@ -63,6 +63,18 @@ export interface OrderStatus {
   createdAt: string;
   status: string;
   steps: OrderStepStatus[];
+  results: EnvironmentResult[]; // empty unless the order is Completed
+}
+
+// What was set up in one environment. Never contains secrets.
+export interface EnvironmentResult {
+  environment: string;
+  items: ResultItem[];
+}
+
+export interface ResultItem {
+  label: string;
+  value: string;
 }
 
 export interface OrderStepStatus {

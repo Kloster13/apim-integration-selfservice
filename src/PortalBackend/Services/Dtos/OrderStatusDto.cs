@@ -7,7 +7,8 @@ public record OrderStatusDto(
   string PartnerName,
   DateTimeOffset CreatedAt,
   string Status,
-  List<OrderStepStatus> Steps);
+  List<OrderStepStatus> Steps,
+  IReadOnlyList<EnvironmentResultDto> Results);
 
 public record OrderStepStatus(
   Guid Id,
@@ -17,3 +18,8 @@ public record OrderStepStatus(
   string? Description,
   string Status,
   string? ErrorUserMessage);
+
+/// <summary>What was set up in one environment. Filled only on a completed order; never holds secrets.</summary>
+public record EnvironmentResultDto(string Environment, IReadOnlyList<ResultItemDto> Items);
+
+public record ResultItemDto(string Label, string Value);

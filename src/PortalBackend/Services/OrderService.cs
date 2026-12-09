@@ -121,7 +121,7 @@ public class OrderService(
         })
         .ToList();
       var orderToReturn = new OrderStatusDto(order.Id, order.IntegrationType.Name, order.RequestedBy, order.PartnerName,
-        order.CreatedAt, order.Status.ToString(), stepsToReturn);
+        order.CreatedAt, order.Status.ToString(), stepsToReturn, OrderResultMapper.Map(order));
       toReturn.Add(orderToReturn);
     }
 

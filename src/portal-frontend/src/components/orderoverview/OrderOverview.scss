@@ -68,3 +68,52 @@
     font-size: 0.9em;
   }
 }
+
+// Results of a completed order, one block per environment
+.order-results {
+  margin: 0 12px 10px;
+  padding-top: 8px;
+  border-top: 1px solid $color-border;
+
+  &__title {
+    margin: 0 0 6px;
+    font-size: 0.85em;
+    font-weight: 600;
+    color: $color-heading;
+  }
+
+  &__environment + &__environment {
+    margin-top: 8px;
+  }
+
+  &__environment-name {
+    @include label;
+    margin: 0 0 2px;
+    font-weight: 600;
+  }
+
+  &__items {
+    margin: 0;
+  }
+
+  &__item {
+    @include row-divider;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2px 12px;
+    padding: 4px 0;
+    font-size: 0.85em;
+  }
+
+  &__label {
+    color: $color-muted;
+  }
+
+  &__value {
+    margin: 0;
+    color: $color-heading;
+    font-family: monospace;
+    overflow-wrap: anywhere;
+  }
+}

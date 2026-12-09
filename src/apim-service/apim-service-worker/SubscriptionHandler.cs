@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using apim_service.Clients;
 using Azure;
 using Messaging;
@@ -170,31 +169,48 @@ public class SubscriptionHandler(
       }
     }
   }
+  // The naming convention is {Integration}-{PartnerName}, e.g. 3PL-AcmeLogistics. The name is also used for secrets in
+  // Key Vault, which only allow letters, digits and hyphens, so each part is letters and digits only.
   private static string BuildSubscriptionName(string integrationName, string partnerName)
   {
-    var partner = Slugify(partnerName);
+    var partner = ToNamePart(partnerName);
     if (partner.Length == 0)
       throw new StepException(StepErrorCodes.InvalidPartnerName, StepErrorMessages.InvalidPartnerName,
         $"Partner name '{partnerName}' cannot be turned into a valid subscription id.");
 
-    var subscriptionName = $"{Slugify(integrationName)}-{partner}".Trim('-');
-    return subscriptionName.Length > MaxSubscriptionNameLength ? subscriptionName[..MaxSubscriptionNameLength].TrimEnd('-') : subscriptionName;
+    var subscriptionName = $"{ToNamePart(integrationName)}-{partner}".Trim('-');
+    return subscriptionName.Length > MaxSubscriptionNameLength
+      ? subscriptionName[..MaxSubscriptionNameLength].TrimEnd('-')
+      : subscriptionName;
   }
 
-  private static string Slugify(string value)
+  /// <summary>
+  /// Keeps ASCII letters and digits and the case they were written in. Anything else separates words, and each word
+  /// starts with a capital: "Acme logistics A/S" becomes "AcmeLogisticsAS".
+  /// </summary>
+  private static string ToNamePart(string value)
   {
-    var decomposed = value.Trim().ToLowerInvariant()
-      .Normalize(NormalizationForm.FormD);
+    var decomposed = value.Normalize(NormalizationForm.FormD);
 
     var sb = new StringBuilder(decomposed.Length);
+    var startOfWord = true;
     foreach (var c in decomposed)
     {
       if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark)
         continue; // drops the accent from e.g. é -> e
-      sb.Append(c is >= 'a' and <= 'z' or >= '0' and <= '9' ? c : '-');
+
+      if (char.IsAsciiLetterOrDigit(c))
+      {
+        sb.Append(startOfWord ? char.ToUpperInvariant(c) : c);
+        startOfWord = false;
+      }
+      else
+      {
+        startOfWord = true;
+      }
     }
 
-    return Regex.Replace(sb.ToString(), "-{2,}", "-").Trim('-');
+    return sb.ToString();
   }
 
   // The management client throws HttpRequestException with the status code from APIM. A missing status code means

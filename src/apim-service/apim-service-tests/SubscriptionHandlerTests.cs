@@ -146,7 +146,7 @@ public class SubscriptionHandlerTests
   {
     await CreateHandler().HandleCreateSubscriptionAsync(Message(), 1, CancellationToken.None);
 
-    azure.Verify(a => a.CreateSubscription("sub-sb", "rg-sb", "apim-sb", "product-sb", "3pl-acme-logistics"),
+    azure.Verify(a => a.CreateSubscription("sub-sb", "rg-sb", "apim-sb", "product-sb", "3PL-AcmeLogistics"),
       Times.Once);
   }
 
@@ -172,13 +172,13 @@ public class SubscriptionHandlerTests
       sb =>
       {
         Assert.Equal(SbVault, sb.Vault);
-        Assert.Equal("3pl-acme-logistics-SB", sb.Name);
+        Assert.Equal("3PL-AcmeLogistics-SB", sb.Name);
         Assert.Equal(PrimaryKey, sb.Value);
       },
       qa =>
       {
         Assert.Equal(QaVault, qa.Vault);
-        Assert.Equal("3pl-acme-logistics-QA", qa.Name);
+        Assert.Equal("3PL-AcmeLogistics-QA", qa.Name);
         Assert.Equal(PrimaryKey, qa.Value);
       });
   }
@@ -203,8 +203,8 @@ public class SubscriptionHandlerTests
       sb =>
       {
         Assert.Equal(ApimEnvironmentName.SB, sb.Environment);
-        Assert.Equal("3pl-acme-logistics", sb.ApimSubscriptionName);
-        Assert.Equal("3pl-acme-logistics display", sb.DisplayName);
+        Assert.Equal("3PL-AcmeLogistics", sb.ApimSubscriptionName);
+        Assert.Equal("3PL-AcmeLogistics display", sb.DisplayName);
         Assert.Equal("product-sb", sb.ApiProduct);
       },
       qa =>
@@ -242,7 +242,8 @@ public class SubscriptionHandlerTests
   {
     await CreateHandler().HandleCreateSubscriptionAsync(Message(integrationName: "3pl"), 1, CancellationToken.None);
 
-    azure.Verify(a => a.CreateSubscription("sub-sb", "rg-sb", "apim-sb", "product-sb", "3pl-acme-logistics"),
+    // The name keeps the case of the integration name; only the product lookup ignores it.
+    azure.Verify(a => a.CreateSubscription("sub-sb", "rg-sb", "apim-sb", "product-sb", It.IsAny<string>()),
       Times.Once);
   }
 
@@ -258,13 +259,18 @@ public class SubscriptionHandlerTests
   // ---------- subscription name ----------
 
   [Theory]
-  [InlineData("3PL", "Acme Logistics", "3pl-acme-logistics")]
-  [InlineData("3PL", "  Acme   Co  ", "3pl-acme-co")]
-  [InlineData("3PL", "Café Acme", "3pl-cafe-acme")]
-  [InlineData("3PL", "Acme (DK) A/S", "3pl-acme-dk-a-s")]
-  [InlineData("3PL", "---Acme---", "3pl-acme")]
-  [InlineData("REST API", "Acme", "rest-api-acme")]
-  public async Task SubscriptionName_IsLowerCaseLettersDigitsAndHyphens(string integration, string partner, string expected)
+  [InlineData("3PL", "Acme Logistics", "3PL-AcmeLogistics")]
+  [InlineData("3PL", "acme logistics", "3PL-AcmeLogistics")]
+  [InlineData("3PL", "AcmeLogistics", "3PL-AcmeLogistics")]
+  [InlineData("3PL", "ACME", "3PL-ACME")]
+  [InlineData("3PL", "  Acme   Co  ", "3PL-AcmeCo")]
+  [InlineData("3PL", "Café Acme", "3PL-CafeAcme")]
+  [InlineData("3PL", "Acme (DK) A/S", "3PL-AcmeDKAS")]
+  [InlineData("3PL", "---Acme---", "3PL-Acme")]
+  [InlineData("3PL", "Acme-Logistics 2", "3PL-AcmeLogistics2")]
+  [InlineData("REST API", "Acme", "RESTAPI-Acme")]
+  public async Task SubscriptionName_IsIntegrationHyphenPartnerNameInPascalCase(string integration, string partner,
+    string expected)
   {
     options.Environments[ApimEnvironmentName.SB].Products[integration] = "any-product";
 
@@ -283,18 +289,6 @@ public class SubscriptionHandlerTests
 
     azure.Verify(a => a.CreateSubscription(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
       It.IsAny<string>(), It.Is<string>(n => n.Length == 80)), Times.Once);
-  }
-
-  [Fact]
-  public async Task SubscriptionName_DoesNotEndWithAHyphenAfterTheCut()
-  {
-    // "3pl-" is 4 characters, 75 letters fill up to index 78 and the hyphen lands on index 79, where the name is cut.
-    var partner = new string('a', 75) + " bbbb";
-
-    await CreateHandler().HandleCreateSubscriptionAsync(Message(partnerName: partner), 1, CancellationToken.None);
-
-    azure.Verify(a => a.CreateSubscription(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
-      It.IsAny<string>(), It.Is<string>(n => n.Length == 79 && !n.EndsWith('-'))), Times.Once);
   }
 
   [Theory]
@@ -328,7 +322,7 @@ public class SubscriptionHandlerTests
     Assert.Equal("Y", tags["IsRelevant"]);
     Assert.Equal("365", tags["DaystoExpire"]);
     Assert.Equal("Active", tags["SubscriptionState"]);
-    Assert.Equal("3pl-acme-logistics display", tags["DisplayName"]);
+    Assert.Equal("3PL-AcmeLogistics display", tags["DisplayName"]);
     Assert.Equal("product-sb", tags["ProductId"]);
     Assert.Equal("/products/product-sb", tags["Scope"]);
     Assert.Equal("01/06/2025 09:21:29", tags["SubscriptionCreatedDate"]);
@@ -469,13 +463,13 @@ public class SubscriptionHandlerTests
   [Fact]
   public async Task ExistingSubscription_FailsTheStepAndCreatesNothing()
   {
-    azure.Setup(a => a.SubscriptionExists("sub-sb", "rg-sb", "apim-sb", "3pl-acme-logistics")).ReturnsAsync(true);
+    azure.Setup(a => a.SubscriptionExists("sub-sb", "rg-sb", "apim-sb", "3PL-AcmeLogistics")).ReturnsAsync(true);
 
     await CreateHandler().HandleCreateSubscriptionAsync(Message(), 1, CancellationToken.None);
 
     var update = SinglePublished(ServiceBusPublisher.EventTypes.StepFailed);
     Assert.Equal(StepErrorCodes.AlreadyExists, update.ErrorCode);
-    Assert.DoesNotContain("3pl-acme-logistics", update.UserMessage);
+    Assert.DoesNotContain("3PL-AcmeLogistics", update.UserMessage);
     Assert.DoesNotContain("SB", update.UserMessage);
     azure.Verify(a => a.CreateSubscription(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
       It.IsAny<string>(), It.IsAny<string>()), Times.Never);
@@ -484,7 +478,7 @@ public class SubscriptionHandlerTests
   [Fact]
   public async Task ExistingSubscriptionInSecondEnvironment_CreatesNothingInTheFirst()
   {
-    azure.Setup(a => a.SubscriptionExists("sub-qa", "rg-qa", "apim-qa", "3pl-acme-logistics")).ReturnsAsync(true);
+    azure.Setup(a => a.SubscriptionExists("sub-qa", "rg-qa", "apim-qa", "3PL-AcmeLogistics")).ReturnsAsync(true);
 
     await CreateHandler().HandleCreateSubscriptionAsync(Message(BothEnvironments), 1, CancellationToken.None);
 
@@ -570,7 +564,7 @@ public class SubscriptionHandlerTests
 
     await CreateHandler().HandleCreateSubscriptionAsync(Message(BothEnvironments), 1, CancellationToken.None);
 
-    azure.Verify(a => a.DeleteSubscription("sub-sb", "rg-sb", "apim-sb", "3pl-acme-logistics"), Times.Once);
+    azure.Verify(a => a.DeleteSubscription("sub-sb", "rg-sb", "apim-sb", "3PL-AcmeLogistics"), Times.Once);
     azure.Verify(a => a.DeleteSubscription("sub-qa", It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()),
       Times.Never);
     var update = SinglePublished(ServiceBusPublisher.EventTypes.StepFailed);
@@ -595,7 +589,7 @@ public class SubscriptionHandlerTests
 
     await CreateHandler().HandleCreateSubscriptionAsync(Message(), 1, CancellationToken.None);
 
-    azure.Verify(a => a.DeleteSubscription("sub-sb", "rg-sb", "apim-sb", "3pl-acme-logistics"), Times.Once);
+    azure.Verify(a => a.DeleteSubscription("sub-sb", "rg-sb", "apim-sb", "3PL-AcmeLogistics"), Times.Once);
     SinglePublished(ServiceBusPublisher.EventTypes.StepFailed);
   }
 
@@ -606,7 +600,7 @@ public class SubscriptionHandlerTests
 
     await CreateHandler().HandleCreateSubscriptionAsync(Message(), 1, CancellationToken.None);
 
-    azure.Verify(a => a.DeleteSubscription("sub-sb", "rg-sb", "apim-sb", "3pl-acme-logistics"), Times.Once);
+    azure.Verify(a => a.DeleteSubscription("sub-sb", "rg-sb", "apim-sb", "3PL-AcmeLogistics"), Times.Once);
   }
 
   [Fact]
@@ -644,7 +638,7 @@ public class SubscriptionHandlerTests
       Message([ApimEnvironmentName.DEV, ApimEnvironmentName.SB, ApimEnvironmentName.QA]), 1, CancellationToken.None);
 
     // The delete in DEV throws, so only the call itself can be checked there.
-    azure.Verify(a => a.DeleteSubscription("sub-dev", "rg-dev", "apim-dev", "3pl-acme-logistics"), Times.Once);
+    azure.Verify(a => a.DeleteSubscription("sub-dev", "rg-dev", "apim-dev", "3PL-AcmeLogistics"), Times.Once);
     Assert.Contains("delete:apim-sb", calls);
   }
 
@@ -708,7 +702,7 @@ public class SubscriptionHandlerTests
     await Assert.ThrowsAsync<TransientStepException>(() =>
       CreateHandler().HandleCreateSubscriptionAsync(Message(BothEnvironments), 2, CancellationToken.None));
 
-    azure.Verify(a => a.DeleteSubscription("sub-sb", "rg-sb", "apim-sb", "3pl-acme-logistics"), Times.Once);
+    azure.Verify(a => a.DeleteSubscription("sub-sb", "rg-sb", "apim-sb", "3PL-AcmeLogistics"), Times.Once);
   }
 
   [Fact]
@@ -719,7 +713,7 @@ public class SubscriptionHandlerTests
     await Assert.ThrowsAsync<TransientStepException>(() =>
       CreateHandler().HandleCreateSubscriptionAsync(Message(), 1, CancellationToken.None));
 
-    azure.Verify(a => a.DeleteSubscription("sub-sb", "rg-sb", "apim-sb", "3pl-acme-logistics"), Times.Once);
+    azure.Verify(a => a.DeleteSubscription("sub-sb", "rg-sb", "apim-sb", "3PL-AcmeLogistics"), Times.Once);
     Assert.Empty(published);
   }
 
@@ -796,7 +790,7 @@ public class SubscriptionHandlerTests
     await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
       CreateHandler().HandleCreateSubscriptionAsync(Message(BothEnvironments), 1, CancellationToken.None));
 
-    azure.Verify(a => a.DeleteSubscription("sub-sb", "rg-sb", "apim-sb", "3pl-acme-logistics"), Times.Once);
+    azure.Verify(a => a.DeleteSubscription("sub-sb", "rg-sb", "apim-sb", "3PL-AcmeLogistics"), Times.Once);
   }
 
   // ---------- publishing ----------
