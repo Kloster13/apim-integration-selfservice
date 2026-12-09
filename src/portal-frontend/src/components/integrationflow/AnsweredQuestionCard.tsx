@@ -1,11 +1,13 @@
 import type { AnsweredStep } from "../../hooks/useQuestionFlow";
+import ErrorMessage from "../common/ErrorMessage";
 
 type AnsweredQuestionCardProps = {
   step: AnsweredStep;
+  error: string | null;
   onEdit: () => void;
 };
 
-const AnsweredQuestionCard = ({ step, onEdit }: AnsweredQuestionCardProps) => {
+const AnsweredQuestionCard = ({ step, error, onEdit }: AnsweredQuestionCardProps) => {
   return (
     <div className="answered-card">
       <div className="answered-card__header">
@@ -15,6 +17,7 @@ const AnsweredQuestionCard = ({ step, onEdit }: AnsweredQuestionCardProps) => {
         </button>
       </div>
       <span className="answered-card__answer">{step.value}</span>
+      <ErrorMessage message={error} />
     </div>
   );
 };

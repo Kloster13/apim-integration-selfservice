@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { createOrder, getNextQuestion } from "../apiService";
+import { ApiRequestError, createOrder, getNextQuestion } from "../apiService";
 import { CURRENT_USER } from "../currentUser";
 import { QuestionType } from "../types";
 import type { FlowState, Question, QuestionAnswer } from "../types";
@@ -7,6 +7,12 @@ import type { FlowState, Question, QuestionAnswer } from "../types";
 export type AnswerInput = {
   text: string;
   picked: string[];
+};
+
+// A validation error from the backend about the answer to one question
+export type FieldError = {
+  questionId: string;
+  message: string;
 };
 
 export type AnsweredStep = {
@@ -53,18 +59,35 @@ export function useQuestionFlow(onOrderCreated: () => void) {
   const [flow, setFlow] = useState<FlowState | null>(null);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState<FieldError | null>(null);
   const [ordered, setOrdered] = useState(false);
+  const [orderId, setOrderId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
 
+  function clearErrors() {
+    setError(null);
+    setFieldError(null);
+  }
+
+  // An error about one answer is shown next to that question; anything else above the flow
+  function showError(e: unknown) {
+    if (e instanceof ApiRequestError && e.questionId) {
+      setFieldError({ questionId: e.questionId, message: e.message });
+    } else {
+      setError((e as Error).message);
+    }
+  }
+
   async function send(id: string, newHistory: AnsweredStep[]) {
     try {
-      setError(null);
+      clearErrors();
       setFlow(await fetchFlow(id, newHistory));
       setHistory(newHistory);
       setOrdered(false);
+      setOrderId(null);
     } catch (e) {
-      setError((e as Error).message);
+      showError(e);
     }
   }
 
@@ -92,7 +115,7 @@ export function useQuestionFlow(onOrderCreated: () => void) {
   // for as long as the backend asks questions that were answered before.
   async function saveEdit(index: number, input: AnswerInput) {
     try {
-      setError(null);
+      clearErrors();
       let steps = [...history.slice(0, index), toAnsweredStep(history[index].question, input)];
       let nextFlow = await fetchFlow(integrationId, steps);
 
@@ -109,7 +132,7 @@ export function useQuestionFlow(onOrderCreated: () => void) {
       setFlow(nextFlow);
       setEditingIndex(null);
     } catch (e) {
-      setError((e as Error).message);
+      showError(e);
     }
   }
 
@@ -118,8 +141,9 @@ export function useQuestionFlow(onOrderCreated: () => void) {
     setHistory([]);
     setFlow(null);
     setEditingIndex(null);
-    setError(null);
+    clearErrors();
     setOrdered(false);
+    setOrderId(null);
   }
 
   async function confirm() {
@@ -128,16 +152,17 @@ export function useQuestionFlow(onOrderCreated: () => void) {
     submittingRef.current = true;
     setSubmitting(true);
     try {
-      setError(null);
-      await createOrder({
+      clearErrors();
+      const confirmation = await createOrder({
         integrationId,
         requestedBy: CURRENT_USER,
         answers: history.flatMap((step) => step.answers),
       });
+      setOrderId(confirmation.orderId);
       setOrdered(true);
       onOrderCreated();
     } catch (e) {
-      setError((e as Error).message);
+      showError(e);
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -153,8 +178,10 @@ export function useQuestionFlow(onOrderCreated: () => void) {
     isComplete: !isEditing && (flow?.isComplete ?? false),
     editingIndex,
     ordered,
+    orderId,
     submitting,
     error,
+    fieldError,
     start,
     submit,
     startEdit,

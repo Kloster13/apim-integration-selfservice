@@ -1,9 +1,12 @@
-import type { AnsweredStep } from "../../hooks/useQuestionFlow";
+import type { AnsweredStep, FieldError } from "../../hooks/useQuestionFlow";
+import ErrorMessage from "../common/ErrorMessage";
 
 type OrderSummaryProps = {
   steps: AnsweredStep[];
   ordered: boolean;
+  orderId: string | null;
   submitting: boolean;
+  fieldError: FieldError | null;
   onConfirm: () => void;
   onEdit: (index: number) => void;
   onNewOrder: () => void;
@@ -12,7 +15,9 @@ type OrderSummaryProps = {
 const OrderSummary = ({
   steps,
   ordered,
+  orderId,
   submitting,
+  fieldError,
   onConfirm,
   onEdit,
   onNewOrder,
@@ -35,13 +40,19 @@ const OrderSummary = ({
               )}
             </div>
             <span className="order-summary__answer">{step.value}</span>
+            {fieldError?.questionId === step.question.id && (
+              <ErrorMessage message={fieldError.message} />
+            )}
           </li>
         ))}
       </ul>
 
       {ordered ? (
         <div className="order-summary__actions">
-          <p className="order-summary__success">Order created.</p>
+          <p className="order-summary__success">
+            Order created.
+            {orderId && <> Your order ID is <strong>{orderId}</strong>.</>}
+          </p>
           <button className="button" onClick={onNewOrder}>
             New order
           </button>

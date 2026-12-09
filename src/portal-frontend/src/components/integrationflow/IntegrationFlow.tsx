@@ -20,8 +20,10 @@ const IntegrationFlow = ({ onOrderCreated }: IntegrationFlowProps) => {
     isComplete,
     editingIndex,
     ordered,
+    orderId,
     submitting,
     error: flowError,
+    fieldError,
     start,
     submit,
     startEdit,
@@ -30,6 +32,16 @@ const IntegrationFlow = ({ onOrderCreated }: IntegrationFlowProps) => {
     reset,
     confirm,
   } = useQuestionFlow(onOrderCreated);
+
+  // An error about a question that is not on screen is shown above the flow instead
+  const shownQuestionIds = [
+    ...history.map((step) => step.question.id),
+    ...(currentQuestion ? [currentQuestion.id] : []),
+  ];
+  const unplacedFieldError =
+    fieldError && !shownQuestionIds.includes(fieldError.questionId)
+      ? fieldError.message
+      : null;
 
   return (
     <section className="panel integration-flow">
@@ -40,13 +52,17 @@ const IntegrationFlow = ({ onOrderCreated }: IntegrationFlowProps) => {
       </div>
 
       <div className="panel__body">
-        <ErrorMessage message={integrationsError ?? flowError} />
+        <ErrorMessage
+          message={integrationsError ?? flowError ?? unplacedFieldError}
+        />
 
         {isComplete ? (
           <OrderSummary
             steps={history}
             ordered={ordered}
+            orderId={orderId}
             submitting={submitting}
+            fieldError={fieldError}
             onConfirm={confirm}
             onEdit={startEdit}
             onNewOrder={reset}
@@ -62,6 +78,7 @@ const IntegrationFlow = ({ onOrderCreated }: IntegrationFlowProps) => {
             <AnsweredQuestionList
               steps={history}
               editingIndex={editingIndex}
+              fieldError={fieldError}
               onEdit={startEdit}
               onSaveEdit={saveEdit}
               onCancelEdit={cancelEdit}
@@ -72,6 +89,11 @@ const IntegrationFlow = ({ onOrderCreated }: IntegrationFlowProps) => {
                 key={currentQuestion.id}
                 question={currentQuestion}
                 submitLabel="Next"
+                serverError={
+                  fieldError?.questionId === currentQuestion.id
+                    ? fieldError.message
+                    : null
+                }
                 onSubmit={submit}
               />
             )}

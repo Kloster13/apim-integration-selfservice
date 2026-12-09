@@ -10,11 +10,21 @@ import type {
 
 const BASE_URL = "/api"
 
+// An error answer from the backend. questionId is set when the error is about the answer to one question.
+export class ApiRequestError extends Error {
+  readonly questionId: string | null
+
+  constructor(message: string, questionId: string | null) {
+    super(message)
+    this.questionId = questionId
+  }
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE_URL}${path}`, init)
   if (!res.ok) {
-    const data: ApiError = await res.json()
-    throw new Error(data.error)
+    const data: Partial<ApiError> = await res.json().catch(() => ({}))
+    throw new ApiRequestError(data.error ?? "Something went wrong. Try again later.", data.questionId ?? null)
   }
   return res.json()
 }

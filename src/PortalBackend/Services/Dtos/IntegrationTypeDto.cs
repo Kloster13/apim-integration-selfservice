@@ -3,6 +3,8 @@
 namespace Services.Dtos;
 
 // From server
+public record IntegrationSummaryDto(Guid Id, string Name, string Description);
+
 public record IntegrationTypeDto(
   Guid Id, string Name, string Description, IReadOnlyList<QuestionDto> Questions);
 

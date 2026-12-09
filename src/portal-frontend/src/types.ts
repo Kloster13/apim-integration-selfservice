@@ -46,7 +46,9 @@ export interface FlowState {
 }
 
 // POST /api/orders
-export type OrderConfirmation = Record<string, never>;
+export interface OrderConfirmation {
+  orderId: string;
+}
 
 // Error response from ExceptionHandlingMiddleware (400/404/500)
 export interface ApiError {

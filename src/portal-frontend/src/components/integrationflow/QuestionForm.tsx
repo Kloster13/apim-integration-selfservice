@@ -11,6 +11,8 @@ type QuestionFormProps = {
   question: Question;
   initialInput?: AnswerInput;
   submitLabel: string;
+  // A validation error from the backend about this question
+  serverError?: string | null;
   onSubmit: (input: AnswerInput) => void;
   onCancel?: () => void;
 };
@@ -19,6 +21,7 @@ const QuestionForm = ({
   question,
   initialInput,
   submitLabel,
+  serverError = null,
   onSubmit,
   onCancel,
 }: QuestionFormProps) => {
@@ -72,7 +75,7 @@ const QuestionForm = ({
         />
       )}
 
-      <ErrorMessage message={validationError} />
+      <ErrorMessage message={validationError ?? serverError} />
 
       <div className="question-form__actions">
         <button className="button button--primary" onClick={handleSubmit}>

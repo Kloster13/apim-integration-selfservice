@@ -50,7 +50,7 @@ public class OrderService(
     var flow = await flowService.ValidateCompletedFlowAsync(request.IntegrationId, request.Answers, ct);
     var type = flow.Type;
 
-    if (type.Id != IntegrationTypeIds.ThreePl)
+    if (!IntegrationTypeIds.Orderable.Contains(type.Id))
       throw new NotSupportedException($"No integration found for: {type.Name}");
 
     var partnerName = flowService.GetPartnerName(flow.Answers);

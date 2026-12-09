@@ -28,7 +28,7 @@ public class ExceptionHandlingMiddleware(RequestDelegate next)
     }
     catch (NotSupportedException e)
     {
-      context.Response.StatusCode = 442;
+      context.Response.StatusCode = StatusCodes.Status422UnprocessableEntity;
       await context.Response.WriteAsJsonAsync(new { error=e.Message });
     }
     catch (InvalidOperationException e)
