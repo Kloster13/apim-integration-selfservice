@@ -8,7 +8,8 @@ public record OrderStatusDto(
   DateTimeOffset CreatedAt,
   string Status,
   List<OrderStepStatus> Steps,
-  IReadOnlyList<EnvironmentResultDto> Results);
+  IReadOnlyList<EnvironmentResultDto> Results,
+  IReadOnlyList<QuestionHistoryDto> QuestionHistory);
 
 public record OrderStepStatus(
   Guid Id,
@@ -23,3 +24,5 @@ public record OrderStepStatus(
 public record EnvironmentResultDto(string Environment, IReadOnlyList<ResultItemDto> Items);
 
 public record ResultItemDto(string Label, string Value);
+
+public record QuestionHistoryDto(string QuestionText, string AnswerText);

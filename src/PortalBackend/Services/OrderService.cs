@@ -67,7 +67,7 @@ public class OrderService(
       Status = OrderStatus.Received,
       Answers = flow.Answers
     };
-    Add3PLOrderSteps(orderToCreate);
+    Add3PlOrderSteps(orderToCreate);
 
     await orderRepo.CreateOrderAsync(orderToCreate, ct);
     await uow.SaveChangesAsync(ct);
@@ -95,7 +95,7 @@ public class OrderService(
 
   /// <summary>
   /// Sends the first command again for an order that was saved but never started, built from what the order stored.
-  /// Sending it twice is safe: the message id is the same, and the APIM step recognises a subscription it created
+  /// Sending it twice is safe: the message id is the same, and the APIM step recognizes a subscription it created
   /// itself.
   /// </summary>
   /// <returns>True if the command was sent; false if the order has started, ended or does not exist.</returns>
@@ -150,6 +150,8 @@ public class OrderService(
       throw new ArgumentException("RequestedBy is required.");
     var toReturn = new List<OrderStatusDto>();
     var orders = await orderRepo.GetByRequestedBy(requestedBy);
+    
+    
 
     foreach (var order in orders)
     {
@@ -160,8 +162,11 @@ public class OrderService(
             step.Status.ToString(), step.UserMessage);
         })
         .ToList();
+      
+      var questionHistory = order.Answers.Select(answer => new QuestionHistoryDto(answer.QuestionText, answer.Value)).ToList();
+
       var orderToReturn = new OrderStatusDto(order.Id, order.IntegrationType.Name, order.RequestedBy, order.PartnerName,
-        order.CreatedAt, order.Status.ToString(), stepsToReturn, OrderResultMapper.Map(order));
+        order.CreatedAt, order.Status.ToString(), stepsToReturn, OrderResultMapper.Map(order),questionHistory);
       toReturn.Add(orderToReturn);
     }
 
@@ -254,7 +259,7 @@ public class OrderService(
 
   /// <summary>
   /// Fails the order if its current step has not changed since <paramref name="cutoff"/>, so the order does not stay
-  /// in progress for ever when a worker never answers or its answer is lost. The steps after it are not started.
+  /// in progress forever when a worker never answers or its answer is lost. The steps after it are not started.
   /// </summary>
   /// <returns>The message to publish, or null if the order moved on in the meantime or was changed by someone else.</returns>
   public async Task<OrderFailedMessage?> FailIfTimedOutAsync(Guid orderId, DateTimeOffset cutoff,
@@ -343,7 +348,7 @@ public class OrderService(
     return orderStep;
   }
 
-  private void Add3PLOrderSteps(Order order)
+  private static void Add3PlOrderSteps(Order order)
   {
     order.Steps.Add(CreateOrderStep(OrderStepCatalog.Apim, order, 1));
     order.Steps.Add(CreateOrderStep(OrderStepCatalog.EntraId, order, 2));

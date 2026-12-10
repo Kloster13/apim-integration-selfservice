@@ -1,5 +1,6 @@
 import type { OrderStatus } from "../../types";
 import StatusBadge from "../common/StatusBadge";
+import OrderQuestionHistory from "./OrderQuestionHistory";
 import OrderResults from "./OrderResults";
 import OrderStepList from "./OrderStepList";
 
@@ -21,6 +22,7 @@ const OrderStatusCard = ({ order }: OrderStatusCardProps) => {
       </div>
       <OrderStepList steps={order.steps} />
       {order.results?.length > 0 && <OrderResults results={order.results} />}
+      <OrderQuestionHistory items={order.questionHistory ?? []} />
     </div>
   );
 };

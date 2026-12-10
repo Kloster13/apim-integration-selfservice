@@ -117,3 +117,54 @@
     overflow-wrap: anywhere;
   }
 }
+
+// Collapsible list of the questions and answers of an order
+.question-history {
+  margin: 0 12px 10px;
+  padding-top: 8px;
+  border-top: 1px solid $color-border;
+
+  &__toggle {
+    cursor: pointer;
+    list-style: none;
+    font-size: 0.85em;
+    font-weight: 600;
+    color: $color-heading;
+
+    // Hide the browser's own arrow and draw our own
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &::before {
+      content: "▸";
+      display: inline-block;
+      margin-right: 6px;
+      transition: transform 0.2s ease;
+    }
+  }
+
+  &[open] &__toggle::before {
+    transform: rotate(90deg);
+  }
+
+  &__list {
+    margin: 6px 0 0;
+  }
+
+  &__row {
+    @include row-divider;
+    padding: 4px 0;
+  }
+
+  &__question {
+    @include label;
+  }
+
+  &__answer {
+    margin: 2px 0 0;
+    font-size: 0.85em;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+}

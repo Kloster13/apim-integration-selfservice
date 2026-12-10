@@ -10,7 +10,7 @@ namespace Services;
 /// <summary>
 /// Turns the stored step results of a completed order into what the partner may see, grouped by environment.
 /// Only names and identifiers are taken over: secrets (subscription keys, client secrets) are never stored in a step
-/// result and are never read here. The Entra ID result is simulated and is not shown.
+/// result and are never read here. 
 /// </summary>
 public static class OrderResultMapper
 {

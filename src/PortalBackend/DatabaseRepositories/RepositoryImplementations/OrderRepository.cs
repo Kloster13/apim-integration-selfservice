@@ -45,6 +45,7 @@ public class OrderRepository(AppDbContext context) : IOrderRepository
     await context.Orders.AsNoTracking()
       .Include(x => x.Steps)
       .Include(x=>x.IntegrationType)
+      .Include(x=>x.Answers)
       .Where(o => o.RequestedBy == requestedByMail)
       .OrderByDescending(o => o.CreatedAt).ToListAsync(ct);
 

@@ -66,6 +66,13 @@ export interface OrderStatus {
   status: string;
   steps: OrderStepStatus[];
   results: EnvironmentResult[]; // empty unless the order is Completed
+  questionHistory: QuestionHistoryItem[];
+}
+
+// One question and the answer given when the order was created
+export interface QuestionHistoryItem {
+  questionText: string;
+  answerText: string;
 }
 
 // What was set up in one environment. Never contains secrets.
