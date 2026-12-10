@@ -47,6 +47,7 @@ public class OrderRepository(AppDbContext context) : IOrderRepository
       .Include(x=>x.IntegrationType)
       .Include(x=>x.Answers)
       .Where(o => o.RequestedBy == requestedByMail)
+      .AsSplitQuery()
       .OrderByDescending(o => o.CreatedAt).ToListAsync(ct);
 
   public async Task<IReadOnlyList<Guid>> GetIdsOfActiveOrdersIdleSinceAsync(DateTimeOffset cutoff,
