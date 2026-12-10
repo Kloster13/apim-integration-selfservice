@@ -2,13 +2,14 @@
 
 Oversigt over de automatiske tests i løsningen: hvad der er testet, hvordan testene køres, og hvad der ikke er dækket.
 
-Alle tests bruger kun xUnit og Moq. Unit testene bruger hverken Postgres, Service Bus eller Azure. Integrationstestene i portal-backenden kører mod en lokal Postgres (se [Integrationstests mod databasen](#integrationstests-mod-databasen)).
+Alle .NET-tests bruger kun xUnit og Moq. Frontendens tests bruger Vitest og Testing Library. Unit testene bruger hverken Postgres, Service Bus eller Azure. Integrationstestene i portal-backenden kører mod en lokal Postgres (se [Integrationstests mod databasen](#integrationstests-mod-databasen)).
 
 | Testprojekt | Tester | Antal tests |
 |---|---|---|
 | `src/PortalBackend/PortalBackend.Tests` | Portal-backenden: 136 unit tests (flow, ordrer, step-orkestrering, timeout og API-fejl) og 60 integrationstests mod databasen | 196 |
 | `src/apim-service/apim-service-tests` | APIM-workeren: subscriptions og secrets | 99 |
 | `src/key-vault-service/key-vault-service-tests` | Key Vault-workeren: partner-secret og tags | 46 |
+| `src/portal-frontend/testing` | Frontendens hooks (Vitest og Testing Library) | 30 |
 
 Antallet tæller hver kombination af input i en `[Theory]` for sig, sådan som `dotnet test` gør.
 
@@ -108,6 +109,25 @@ Kører Postgres ikke, fejler integrationstestene med en besked om det. Unit test
 | `ConcurrencyTests` | To samtidige ændringer af status på en ordre eller et step: den anden giver `ConcurrencyConflictException`. Ændringer af forskellige steps går begge igennem. |
 | `OrderFlowDatabaseTests` | Hele ordreflowet på databasen med `OrderService`, `OrderUpdatedHandler` og strategierne, kun med Service Bus udskiftet: oprettelse, alle tre steps, fejl, gensendte beskeder, timeout, og kapløbet mellem watchdog og worker, hvor workeren vinder. |
 
+## Frontenden
+
+Fil: `src/portal-frontend/testing/hooks.test.tsx`. Kun hooks testes. Al logik i UI'et ligger i dem, og komponenterne viser bare deres tilstand.
+
+```powershell
+cd src/portal-frontend
+npm test
+```
+
+Opsætningen ligger i `vite.config.ts` (`test`-blokken): jsdom som miljø, Vitests globals og kun filer i `testing/`. Testene er ikke med i `tsconfig.app.json`, så `npm run build` påvirkes ikke.
+
+`apiService` mockes med `vi.mock`. Klassen `ApiRequestError` holdes ægte, fordi `useQuestionFlow` tjekker fejl med `instanceof`. Testene bruger `renderHook`, `act` og `waitFor` fra `@testing-library/react`. Polling testes med Vitests fake timers.
+
+| Hook | Hvad testene dækker |
+|---|---|
+| `useIntegrations` | Henter integrationer ved mount, er tom før svaret kommer, og viser fejlbeskeden. |
+| `useOrderStatus` | Henter ordrer for brugeren, henter intet uden bruger, viser fejl, og `reload` henter igen og rydder fejlen. Poller hvert 3. sekund, mens en ordre er Received eller InProgress. Stopper, når ordren er færdig, og ved unmount. |
+| `useQuestionFlow` | Start, tekst- og valgsvar (ét svar per valgt option, labels samlet), komplet flow, almindelige fejl og fejl på ét svar (`fieldError`), redigering hvor tidligere svar genbruges og der stoppes ved et nyt spørgsmål, nulstilling og bestilling. Bestillingen dækker beskyttelsen mod dobbeltklik, fejl, et nyt forsøg efter en fejl, og at et nyt flow nulstiller ordren. |
+
 ## APIM-workeren
 
 Projekt: `src/apim-service/apim-service-tests`, klassen `SubscriptionHandlerTests`.
@@ -145,7 +165,7 @@ Den dækker:
 | Controllere | De kalder kun servicen videre. Statuskoderne testes i middlewaren. |
 | `KeyVaultClient` og `AzureManagementClient` | Taler direkte med Azure. Workerne testes mod mocks af dem. |
 | Entra ID-workeren og notification-workeren | Har ingen tests endnu. |
-| Frontenden (`src/portal-frontend`) | Har ingen tests endnu. |
+| Frontendens komponenter og `apiService` | Kun hooks er testet. Komponenterne har ingen egen logik ud over visning, og `apiService` er mocket i testene. |
 
 ## Kendt adfærd fastholdt i en test
 
