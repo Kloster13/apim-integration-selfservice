@@ -27,6 +27,14 @@ public class OrderRepository(AppDbContext context) : IOrderRepository
   public Task<Order?> GetWithAnswersAsync(Guid id, CancellationToken ct = default) =>
     context.Orders.AsNoTracking().Include(x => x.Answers).FirstOrDefaultAsync(x => x.Id == id, ct);
 
+  public Task<Order?> GetWithAnswersAndStepsAsync(Guid id, CancellationToken ct = default) =>
+    context.Orders.AsNoTracking()
+      .AsSplitQuery()
+      .Include(x => x.IntegrationType)
+      .Include(x => x.Answers)
+      .Include(x => x.Steps)
+      .FirstOrDefaultAsync(x => x.Id == id, ct);
+
   public Task<Order> CreateOrderAsync(Order order, CancellationToken ct)
   {
     context.Orders.Add(order);
@@ -45,6 +53,14 @@ public class OrderRepository(AppDbContext context) : IOrderRepository
     await context.Orders.AsNoTracking()
       .Where(o => o.Status == OrderStatus.Received || o.Status == OrderStatus.InProgress)
       .Where(o => o.Steps.All(s => s.UpdatedAt < cutoff))
+      .Select(o => o.Id)
+      .ToListAsync(ct);
+
+  public async Task<IReadOnlyList<Guid>> GetIdsOfUndispatchedOrdersAsync(DateTimeOffset createdBefore,
+    CancellationToken ct = default) =>
+    await context.Orders.AsNoTracking()
+      .Where(o => o.Status == OrderStatus.Received && o.CreatedAt < createdBefore)
+      .Where(o => o.Steps.All(s => s.Status == StepStatus.Received))
       .Select(o => o.Id)
       .ToListAsync(ct);
 }

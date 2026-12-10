@@ -1,6 +1,9 @@
 using Contracts.Exceptions;
 using Contracts.RepositoryContracts;
 using Entities;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Services;
 
@@ -31,7 +34,7 @@ public class OrderServiceHarness
   }
 
   public FlowService Flow => new(IntegrationRepo.Object, OrderRepo.Object);
-  public OrderService Orders => new(OrderRepo.Object, Flow, Uow.Object, Publisher.Object);
+  public OrderService Orders => new(OrderRepo.Object, Flow, Uow.Object, Publisher.Object, NullLogger<OrderService>.Instance);
 
   /// <summary>Every lookup of the order by id returns this instance.</summary>
   public void HasOrder(Order order)
@@ -40,7 +43,20 @@ public class OrderServiceHarness
     OrderRepo.Setup(r => r.GetTrackedWithStepsAsync(order.Id, It.IsAny<CancellationToken>())).ReturnsAsync(order);
     OrderRepo.Setup(r => r.GetWithStepsAsync(order.Id, It.IsAny<CancellationToken>())).ReturnsAsync(order);
     OrderRepo.Setup(r => r.GetWithAnswersAsync(order.Id, It.IsAny<CancellationToken>())).ReturnsAsync(order);
+    OrderRepo.Setup(r => r.GetWithAnswersAndStepsAsync(order.Id, It.IsAny<CancellationToken>())).ReturnsAsync(order);
   }
+
+  /// <summary>The same mocks behind a service provider, for the background services that create their own scopes.</summary>
+  public ServiceProvider CreateServices() =>
+    new ServiceCollection()
+      .AddSingleton(OrderRepo.Object)
+      .AddSingleton(IntegrationRepo.Object)
+      .AddSingleton(Uow.Object)
+      .AddSingleton(Publisher.Object)
+      .AddSingleton(typeof(ILogger<>), typeof(NullLogger<>))
+      .AddScoped<FlowService>()
+      .AddScoped<OrderService>()
+      .BuildServiceProvider();
 
   public static ConcurrencyConflictException Conflict() =>
     new("Changed by someone else", new Exception("inner"));

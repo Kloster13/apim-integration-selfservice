@@ -32,14 +32,7 @@ public class StepTimeoutWatchdogTests
 
   private StepTimeoutWatchdog CreateWatchdog()
   {
-    var services = new ServiceCollection()
-      .AddSingleton(h.OrderRepo.Object)
-      .AddSingleton(h.IntegrationRepo.Object)
-      .AddSingleton(h.Uow.Object)
-      .AddSingleton(h.Publisher.Object)
-      .AddScoped<FlowService>()
-      .AddScoped<OrderService>()
-      .BuildServiceProvider();
+    var services = h.CreateServices();
 
     return new StepTimeoutWatchdog(services.GetRequiredService<IServiceScopeFactory>(), h.Publisher.Object,
       Options.Create(options), NullLogger<StepTimeoutWatchdog>.Instance);

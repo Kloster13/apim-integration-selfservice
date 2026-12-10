@@ -112,14 +112,49 @@ public class OrderServiceCreateTests
   }
 
   [Fact]
-  public async Task PublishFailure_IsThrownAfterTheOrderIsSaved()
+  public async Task PublishFailure_StillReturnsTheSavedOrder()
   {
+    // The partner must not see an error for an order that exists. The dispatch retry starts it later.
     h.Publisher.FailWhen = _ => new InvalidOperationException("Service Bus is down");
 
-    await Assert.ThrowsAsync<InvalidOperationException>(() => h.Orders.CreateOrderAsync(Request()));
+    var confirmation = await h.Orders.CreateOrderAsync(Request());
+
+    Assert.Equal(created!.Id, confirmation.OrderId);
+    Assert.Equal(1, h.Saves);
+    Assert.Equal(OrderStatus.Received, created.Status);
+    Assert.All(created.Steps, s => Assert.Equal(StepStatus.Received, s.Status));
+  }
+
+  [Fact]
+  public async Task FailureWhenMarkingTheFirstStep_StillReturnsTheSavedOrder()
+  {
+    // The command went out, but the mark was not saved. The order looks unstarted and is sent again, which is safe.
+    h.FailSave = save => save == 2 ? new TimeoutException("Database unavailable") : null;
+
+    var confirmation = await h.Orders.CreateOrderAsync(Request());
+
+    Assert.Equal(created!.Id, confirmation.OrderId);
+    Assert.Single(h.Publisher.Published);
+  }
+
+  [Fact]
+  public async Task CancellationWhilePublishing_IsThrown()
+  {
+    h.Publisher.FailWhen = _ => new OperationCanceledException();
+
+    await Assert.ThrowsAnyAsync<OperationCanceledException>(() => h.Orders.CreateOrderAsync(Request()));
 
     Assert.Equal(1, h.Saves);
-    Assert.Equal(OrderStatus.Received, created!.Status);
+  }
+
+  [Fact]
+  public async Task SaveFailure_IsThrownAndNothingIsPublished()
+  {
+    h.FailSave = _ => new TimeoutException("Database unavailable");
+
+    await Assert.ThrowsAsync<TimeoutException>(() => h.Orders.CreateOrderAsync(Request()));
+
+    Assert.Empty(h.Publisher.Published);
   }
 
   // ---------- rejected orders ----------

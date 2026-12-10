@@ -216,4 +216,42 @@ public class OrderRepositoryTests(DatabaseFixture db) : DatabaseTest(db)
     Assert.Empty(await scope.ServiceProvider.GetRequiredService<IOrderRepository>()
       .GetIdsOfActiveOrdersIdleSinceAsync(DateTimeOffset.UtcNow.AddMinutes(-15)));
   }
+
+  // ---------- orders whose first command was never sent ----------
+
+  [Fact]
+  public async Task UndispatchedOrders_AreReceivedOrdersCreatedBeforeTheCutoffWithNoStepStarted()
+  {
+    var now = DateTimeOffset.UtcNow;
+    var cutoff = now.AddMinutes(-1);
+    var longAgo = now.AddHours(-1);
+
+    var undispatched = await SaveOrderAsync(OrderStatus.Received, [Received, Received, Received], createdAt: longAgo);
+    await SaveOrderAsync(OrderStatus.Received, [Received, Received, Received], createdAt: now); // may still be sending
+    await SaveOrderAsync(OrderStatus.InProgress, [InProgress, Received, Received], createdAt: longAgo);
+    await SaveOrderAsync(OrderStatus.Failed, [Failed, Received, Received], createdAt: longAgo);
+    await SaveOrderAsync(OrderStatus.Completed, [Completed, Completed, Completed], createdAt: longAgo);
+    // Inconsistent, but not something to send again: one step has already moved.
+    await SaveOrderAsync(OrderStatus.Received, [InProgress, Received, Received], createdAt: longAgo);
+
+    await using var scope = Scope();
+    var ids = await scope.ServiceProvider.GetRequiredService<IOrderRepository>()
+      .GetIdsOfUndispatchedOrdersAsync(cutoff);
+
+    Assert.Equal([undispatched.Id], ids);
+  }
+
+  [Fact]
+  public async Task GetWithAnswersAndSteps_ReturnsTheTypeAnswersAndStepsUntracked()
+  {
+    var order = await SaveOrderAsync(OrderStatus.Received, [Received, Received, Received]);
+
+    await using var scope = Scope();
+    var read = await scope.ServiceProvider.GetRequiredService<IOrderRepository>().GetWithAnswersAndStepsAsync(order.Id);
+
+    Assert.Equal("3PL", read!.IntegrationType.Name);
+    Assert.Equal(2, read.Answers.Count);
+    Assert.Equal(3, read.Steps.Count);
+    Assert.Empty(scope.ServiceProvider.GetRequiredService<AppDbContext>().ChangeTracker.Entries());
+  }
 }

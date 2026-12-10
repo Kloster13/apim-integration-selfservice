@@ -86,9 +86,7 @@ public class FlowService(
     var environments = answers
       .Where(a => a.QuestionId == questionId && a.AnswerId is not null)
       .Select(a => question.AnswerOptions.Single(o => o.Id == a.AnswerId).Value)
-      .Select(value => EnvironmentsByOptionValue.TryGetValue(value, out var env)
-        ? env
-        : throw new FlowValidationException($"Unknown environment '{value}'.", questionId))
+      .Select(ToEnvironment)
       .Distinct()
       .ToList();
 
@@ -97,6 +95,32 @@ public class FlowService(
 
     return environments;
   }
+
+  /// <summary>
+  /// The environments of a saved order, read from its stored answer. A multiple choice answer is stored as the option
+  /// values joined with ", ", e.g. "sandbox, qa".
+  /// </summary>
+  public IReadOnlyList<ApimEnvironmentName> GetEnvironments(IEnumerable<OrderAnswer> answers)
+  {
+    var stored = answers.SingleOrDefault(a => a.QuestionId == QuestionIds.ThreePlEnvironments)?.Value
+                 ?? throw new InvalidOperationException("The order has no environments answer.");
+
+    var environments = stored
+      .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+      .Select(ToEnvironment)
+      .Distinct()
+      .ToList();
+
+    if (environments.Count == 0)
+      throw new InvalidOperationException("The order's environments answer is empty.");
+
+    return environments;
+  }
+
+  private static ApimEnvironmentName ToEnvironment(string optionValue) =>
+    EnvironmentsByOptionValue.TryGetValue(optionValue, out var env)
+      ? env
+      : throw new FlowValidationException($"Unknown environment '{optionValue}'.", QuestionIds.ThreePlEnvironments);
 
   /// <summary>What the Key Vault step needs from the order's answers: the PartnerID and the tags.</summary>
   public async Task<PartnerConfig> GetPartnerConfigAsync(Guid orderId, CancellationToken ct = default)

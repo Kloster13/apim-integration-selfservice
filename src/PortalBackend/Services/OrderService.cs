@@ -7,6 +7,7 @@ using Messaging;
 using Messaging.Contracts;
 using Messaging.Dtos;
 using Messaging.Dtos.ServiceBusMessages;
+using Microsoft.Extensions.Logging;
 using Services.Dtos;
 
 namespace Services;
@@ -39,7 +40,8 @@ public class OrderService(
   IOrderRepository orderRepo,
   FlowService flowService,
   IUnitOfWork uow,
-  IOrderMessagePublisher messagePublisher)
+  IOrderMessagePublisher messagePublisher,
+  ILogger<OrderService> logger)
 {
   public async Task<OrderConfirmationResponse> CreateOrderAsync(CreateOrderRequest request,
     CancellationToken ct = default)
@@ -70,14 +72,52 @@ public class OrderService(
     await orderRepo.CreateOrderAsync(orderToCreate, ct);
     await uow.SaveChangesAsync(ct);
 
-    var message = new CreateSubscriptionMessage(orderToCreate.Id, type.Name, orderToCreate.PartnerName, environments,
-      orderToCreate.RequestedBy, orderToCreate.CreatedAt);
-    await messagePublisher.PublishAsync(ServiceBusPublisher.EventTypes.CreateSubscription, message,
-      $"{orderToCreate.Id}-{ServiceBusPublisher.EventTypes.CreateSubscription}", null, ct);
-
-    await MarkFirstStepDispatchedAsync(orderToCreate.Id, ct);
+    // The order is saved from here on, so the partner gets its id even if starting it fails. An order whose first
+    // command was not sent stays Received, and the dispatch retry sends the command again.
+    try
+    {
+      await PublishFirstCommandAsync(orderToCreate, type.Name, environments, ct);
+      await MarkFirstStepDispatchedAsync(orderToCreate.Id, ct);
+    }
+    catch (Exception e) when (e is not OperationCanceledException)
+    {
+      logger.LogError(e, "Order {OrderId}: saved, but starting it failed. The first command is sent again later",
+        orderToCreate.Id);
+    }
 
     return new OrderConfirmationResponse(orderToCreate.Id);
+  }
+
+  /// <summary>Ids of orders older than <paramref name="createdBefore"/> whose first command was never sent.</summary>
+  public Task<IReadOnlyList<Guid>> GetUndispatchedOrderIdsAsync(DateTimeOffset createdBefore,
+    CancellationToken ct = default) =>
+    orderRepo.GetIdsOfUndispatchedOrdersAsync(createdBefore, ct);
+
+  /// <summary>
+  /// Sends the first command again for an order that was saved but never started, built from what the order stored.
+  /// Sending it twice is safe: the message id is the same, and the APIM step recognises a subscription it created
+  /// itself.
+  /// </summary>
+  /// <returns>True if the command was sent; false if the order has started, ended or does not exist.</returns>
+  public async Task<bool> DispatchFirstStepAsync(Guid orderId, CancellationToken ct = default)
+  {
+    var order = await orderRepo.GetWithAnswersAndStepsAsync(orderId, ct);
+    if (order is null || order.Status != OrderStatus.Received || order.Steps.Any(s => s.Status != StepStatus.Received))
+      return false;
+
+    var environments = flowService.GetEnvironments(order.Answers);
+    await PublishFirstCommandAsync(order, order.IntegrationType.Name, environments, ct);
+    await MarkFirstStepDispatchedAsync(order.Id, ct);
+    return true;
+  }
+
+  private Task PublishFirstCommandAsync(Order order, string integrationName,
+    IReadOnlyList<ApimEnvironmentName> environments, CancellationToken ct)
+  {
+    var message = new CreateSubscriptionMessage(order.Id, integrationName, order.PartnerName, environments,
+      order.RequestedBy, order.CreatedAt);
+    return messagePublisher.PublishAsync(ServiceBusPublisher.EventTypes.CreateSubscription, message,
+      $"{order.Id}-{ServiceBusPublisher.EventTypes.CreateSubscription}", null, ct);
   }
 
   /// <summary>

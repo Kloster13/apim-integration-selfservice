@@ -237,4 +237,45 @@ public class OrderFlowDatabaseTests(DatabaseFixture db) : DatabaseTest(db)
     Assert.Equal(publishedBefore, Publisher.Published.Count);
     Assert.Equal(OrderStatus.Failed, (await ReadOrderAsync(orderId)).Status);
   }
+
+  // ---------- Service Bus down when the order is placed ----------
+
+  [Fact]
+  public async Task ServiceBusDown_TheOrderIsSavedAndSentLaterByTheRetry()
+  {
+    Publisher.FailWhen = _ => new InvalidOperationException("Service Bus is down");
+
+    var orderId = await CreateOrderAsync();
+
+    var saved = await ReadOrderAsync(orderId);
+    Assert.Equal(OrderStatus.Received, saved.Status);
+    Assert.All(saved.Steps, s => Assert.Equal(Received, s.Status));
+
+    // The retry only takes orders older than its delay. Here the delay is pretended away by asking with a later time.
+    Publisher.FailWhen = _ => null;
+    var later = DateTimeOffset.UtcNow.AddMinutes(1);
+    var undispatched = await InScope(sp => sp.GetRequiredService<OrderService>().GetUndispatchedOrderIdsAsync(later));
+    var sent = await InScope(sp => sp.GetRequiredService<OrderService>().DispatchFirstStepAsync(orderId));
+
+    Assert.Equal([orderId], undispatched);
+    Assert.True(sent);
+    var order = await ReadOrderAsync(orderId);
+    Assert.Equal(OrderStatus.InProgress, order.Status);
+    Assert.Equal([InProgress, Received, Received], order.Steps.OrderBy(s => s.StepOrder).Select(s => s.Status));
+    var message = Publisher.Single<CreateSubscriptionMessage>(ServiceBusPublisher.EventTypes.CreateSubscription);
+    Assert.Equal(orderId, message.OrderId);
+    Assert.Equal([ApimEnvironmentName.SB], message.Environments);
+    Assert.Empty(await InScope(sp => sp.GetRequiredService<OrderService>().GetUndispatchedOrderIdsAsync(later)));
+  }
+
+  [Fact]
+  public async Task DispatchedOrder_IsNotSentAgain()
+  {
+    var orderId = await CreateOrderAsync();
+
+    var sent = await InScope(sp => sp.GetRequiredService<OrderService>().DispatchFirstStepAsync(orderId));
+
+    Assert.False(sent);
+    Assert.Single(Publisher.Published);
+  }
 }
