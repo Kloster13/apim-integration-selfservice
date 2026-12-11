@@ -14,7 +14,6 @@ public class EntraIdHandler(
   private static readonly JsonSerializerOptions ResultJsonOptions = new(JsonSerializerDefaults.Web);
 
   /// <summary>Simulates creating the Entra ID access and publishes StepCompleted.</summary>
-  /// <summary>Simulates creating the Entra ID access and publishes StepCompleted.</summary>
   public async Task HandleCreateEntraIdAsync(CreateEntraIdAccess message, CancellationToken ct)
   {
     logger.LogInformation(

@@ -13,7 +13,6 @@ public class OrderUpdatedHandler(
   ILogger<OrderUpdatedHandler> logger)
 {
   /// <summary>Applies a step update to the order, then publishes the next command or the order's end event.</summary>
-  /// <summary>Applies a step update to the order, then publishes the next command or the order's end event.</summary>
   public async Task HandleAsync(OrderStepUpdated message, CancellationToken ct)
   {
     logger.LogInformation("Order {OrderId} requested by {RequestedBy}: step {Step} succeeded={Succeeded}",

@@ -7,7 +7,6 @@ namespace DatabaseRepositories.Configurations;
 internal sealed class OrderStepConfiguration : IEntityTypeConfiguration<OrderStep>
 {
     /// <summary>Maps the entity to its table, columns and relations.</summary>
-    /// <summary>Maps the entity to its table, columns and relations.</summary>
     public void Configure(EntityTypeBuilder<OrderStep> builder)
     {
         builder.ToTable("order_step");

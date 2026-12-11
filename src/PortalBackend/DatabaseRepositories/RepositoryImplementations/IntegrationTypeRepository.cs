@@ -9,20 +9,17 @@ namespace DatabaseRepositories.RepositoryImplementations;
 public class IntegrationTypeRepository(AppDbContext context) : IIntegrationTypeRepository
 {
   /// <inheritdoc/>
-  /// <inheritdoc/>
   public async Task<IntegrationType?> GetByIdAsync(Guid id, CancellationToken ct = default)
   {
     return await context.IntegrationTypes.AsNoTracking().FirstOrDefaultAsync(i => i.Id == id, ct);
   }
 
   /// <inheritdoc/>
-  /// <inheritdoc/>
   public async Task<IReadOnlyList<IntegrationType>> GetAllAsync(CancellationToken ct = default)
   {
     return await context.IntegrationTypes.AsNoTracking().ToListAsync(ct);
   }
 
-  /// <inheritdoc/>
   /// <inheritdoc/>
   public async Task<IntegrationType?> GetByIdWithQuestionsAsync(Guid id, CancellationToken ct = default)
   {
@@ -36,7 +33,6 @@ public class IntegrationTypeRepository(AppDbContext context) : IIntegrationTypeR
       .FirstOrDefaultAsync(x => x.Id == id, ct);
   }
 
-  /// <inheritdoc/>
   /// <inheritdoc/>
   public async Task<IntegrationType?> GetWithStartQuestionAsync(Guid integrationId, CancellationToken ct = default)
   {

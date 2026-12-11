@@ -34,7 +34,6 @@ public class ServiceBusPublisher : IOrderMessagePublisher
   }
 
   /// <inheritdoc/>
-  /// <inheritdoc/>
   public async Task PublishAsync<T>(
     string eventType,
     T payload,

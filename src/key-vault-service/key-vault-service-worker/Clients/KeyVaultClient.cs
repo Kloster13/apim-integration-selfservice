@@ -7,7 +7,6 @@ namespace key_vault_service_worker.Clients;
 public class KeyVaultClient(TokenCredential credential) : IKeyVaultClient
 {
   /// <inheritdoc/>
-  /// <inheritdoc/>
   public async Task<DateTimeOffset?> GetCreatedOnAsync(string vaultUri, string secretName)
   {
     var client = new SecretClient(new Uri(vaultUri), credential);
@@ -42,7 +41,6 @@ public class KeyVaultClient(TokenCredential credential) : IKeyVaultClient
   }
 
   /// <inheritdoc/>
-  /// <inheritdoc/>
   public async Task<SecretChange> UpsertSecretWithTags(string vaultUri, string secretName, string valueIfNew, string contentType,
     List<KeyValuePair<string, string>> tags)
   {
@@ -64,7 +62,6 @@ public class KeyVaultClient(TokenCredential credential) : IKeyVaultClient
     return new SecretChange(Created: false, previousTags);
   }
 
-  /// <inheritdoc/>
   /// <inheritdoc/>
   public async Task UndoSecretChange(string vaultUri, string secretName, SecretChange change)
   {

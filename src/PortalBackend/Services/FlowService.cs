@@ -22,14 +22,12 @@ public class FlowService(
   private const int MaxPartnerNameLength = 200;
 
   /// <summary>The integration type with its start question. Throws <see cref="NotFoundException"/> if it does not exist.</summary>
-  /// <summary>The integration type with its start question. Throws <see cref="NotFoundException"/> if it does not exist.</summary>
   public async Task<IntegrationTypeDto?> GetFirstQuestionAsync(Guid integrationId, CancellationToken ct = default)
   {
     var type = await integrationRepo.GetWithStartQuestionAsync(integrationId, ct);
     return type is null ? throw new NotFoundException("Integration not found") : FlowMapping.ToDto(type);
   }
 
-  /// <summary>Validates the answers given so far and returns the next question, or a complete flow.</summary>
   /// <summary>Validates the answers given so far and returns the next question, or a complete flow.</summary>
   public async Task<FlowStateDto> GetNextQuestionAsync(NextQuestionRequest request, CancellationToken ct = default)
   {

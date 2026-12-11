@@ -77,7 +77,6 @@ public class ApimMessageConsumer(
   }
 
   /// <summary>Stops the Service Bus processor and the service.</summary>
-  /// <summary>Stops the Service Bus processor and the service.</summary>
   public override async Task StopAsync(CancellationToken ct)
   {
     if (processor is not null)

@@ -11,7 +11,6 @@ public class AzureManagementClient(
   TokenCredential credential) : IAzureManagementClient
 {
   /// <summary>Creates the subscription on the product. Throws if it already exists or Azure returns an error.</summary>
-  /// <summary>Creates the subscription on the product. Throws if it already exists or Azure returns an error.</summary>
   public async Task<CreatedSubscription> CreateSubscription(string azureSubscriptionId, string resourceGroupName,
     string serviceName, string productId, string subscriptionName)
   {
@@ -51,7 +50,6 @@ public class AzureManagementClient(
     return createdSubscription;
   }
 
-  /// <inheritdoc/>
   /// <inheritdoc/>
   public async Task<CreatedSubscription?> GetSubscription(string azureSubscriptionId, string resourceGroupName,
     string serviceName, string subscriptionName)
@@ -93,7 +91,6 @@ public class AzureManagementClient(
   }
 
   /// <inheritdoc/>
-  /// <inheritdoc/>
   public async Task DeleteSubscription(string azureSubscriptionId, string resourceGroupName, string serviceName,
     string subscriptionName)
   {
@@ -116,7 +113,6 @@ public class AzureManagementClient(
       inner: null, response.StatusCode);
   }
 
-  /// <inheritdoc/>
   /// <inheritdoc/>
   public async Task<string> GetPrimaryKey(string azureSubscriptionId, string resourceGroupName, string serviceName,
     string subscriptionName)

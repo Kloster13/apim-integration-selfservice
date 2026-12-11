@@ -15,7 +15,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<OrderStep> OrderSteps => Set<OrderStep>();
 
     /// <summary>Maps the PostgreSQL enums, applies the entity configurations and sets snake_case column names.</summary>
-    /// <summary>Maps the PostgreSQL enums, applies the entity configurations and sets snake_case column names.</summary>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         var translator = new UpperSnakeCaseNameTranslator();

@@ -19,7 +19,6 @@ public static class OrderResultMapper
   private const string PartnerIdTag = "PartnerID";
 
   /// <summary>The results of a completed order grouped by environment. Empty for any other status.</summary>
-  /// <summary>The results of a completed order grouped by environment. Empty for any other status.</summary>
   public static IReadOnlyList<EnvironmentResultDto> Map(Order order)
   {
     if (order.Status != OrderStatus.Completed)

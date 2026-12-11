@@ -18,7 +18,6 @@ public static class PartnerTagMapper
   private const string FlowRopc = "ropc";
 
   /// <summary>The Key Vault tags for the order's answers.</summary>
-  /// <summary>The Key Vault tags for the order's answers.</summary>
   public static List<KeyValuePair<string, string>> Build(IEnumerable<OrderAnswer> answers)
   {
     var byQuestion = answers.ToDictionary(a => a.QuestionId, a => a.Value);

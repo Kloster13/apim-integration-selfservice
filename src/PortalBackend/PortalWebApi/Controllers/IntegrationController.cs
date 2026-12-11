@@ -8,9 +8,8 @@ namespace PortalWebApi.Controllers;
 [Route("api/integrations")]
 public class IntegrationController(IntegrationService integrationService, FlowService flowService) : ControllerBase
 {
+  /// <summary>Returns the integration type with its start question, or 404.</summary>
   [HttpGet("{integrationId:Guid}")]
-  /// <summary>Returns the integration type with its start question, or 404.</summary>
-  /// <summary>Returns the integration type with its start question, or 404.</summary>
   public async Task<IActionResult> GetFirstQuestion([FromRoute] Guid integrationId, CancellationToken ct = default)
   {
     var toReturn = await flowService.GetFirstQuestionAsync(integrationId, ct);
@@ -19,9 +18,8 @@ public class IntegrationController(IntegrationService integrationService, FlowSe
     return Ok(toReturn);
   }
 
+  /// <summary>Validates the answers so far and returns the next question.</summary>
   [HttpPost("next")]
-  /// <summary>Validates the answers so far and returns the next question.</summary>
-  /// <summary>Validates the answers so far and returns the next question.</summary>
   public async Task<IActionResult> GetNextQuestion([FromBody] NextQuestionRequest request,
     CancellationToken ct = default)
   {
@@ -29,9 +27,8 @@ public class IntegrationController(IntegrationService integrationService, FlowSe
     return Ok(toReturn);
   }
 
+  /// <summary>Returns the integration types an order can be placed for.</summary>
   [HttpGet]
-  /// <summary>Returns the integration types an order can be placed for.</summary>
-  /// <summary>Returns the integration types an order can be placed for.</summary>
   public async Task<IActionResult> GetAllIntegrations(CancellationToken ct = default)
   {
     var toReturn = await integrationService.GetAllIntegrations(ct);

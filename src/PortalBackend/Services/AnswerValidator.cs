@@ -17,10 +17,6 @@ internal static class AnswerValidator
   /// Follows the answers from the start question along the transitions and validates each one. Returns the answers on
   /// the path and the first unanswered question, or null when the flow has ended.
   /// </summary>
-  /// <summary>
-  /// Follows the answers from the start question along the transitions and validates each one. Returns the answers on
-  /// the path and the first unanswered question, or null when the flow has ended.
-  /// </summary>
   public static PathResult Walk(IntegrationType type, IReadOnlyList<QuestionAnswerDto> answers)
   {
     var questions = type.Questions.ToDictionary(q => q.Id);

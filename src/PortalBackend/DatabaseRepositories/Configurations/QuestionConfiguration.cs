@@ -7,7 +7,6 @@ namespace DatabaseRepositories.Configurations;
 internal sealed class QuestionConfiguration : IEntityTypeConfiguration<Question>
 {
     /// <summary>Maps the entity to its table, columns and relations.</summary>
-    /// <summary>Maps the entity to its table, columns and relations.</summary>
     public void Configure(EntityTypeBuilder<Question> builder)
     {
         builder.ToTable("question");

@@ -6,7 +6,6 @@ namespace PortalWebApi;
 public class ExceptionHandlingMiddleware(RequestDelegate next)
 {
   /// <summary>Runs the request and turns exceptions into a JSON error with a matching status code.</summary>
-  /// <summary>Runs the request and turns exceptions into a JSON error with a matching status code.</summary>
   public async Task InvokeAsync(HttpContext context)
   {
     try

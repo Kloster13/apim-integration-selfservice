@@ -47,10 +47,6 @@ public class OrderService(
   /// Validates the answers, saves the order with its steps and publishes the first command. If publishing fails the
   /// order stays Received.
   /// </summary>
-  /// <summary>
-  /// Validates the answers, saves the order with its steps and publishes the first command. If publishing fails the
-  /// order stays Received.
-  /// </summary>
   public async Task<OrderConfirmationResponse> CreateOrderAsync(CreateOrderRequest request,
     CancellationToken ct = default)
   {
@@ -144,13 +140,11 @@ public class OrderService(
   }
 
   /// <summary>The order with its integration type, or null.</summary>
-  /// <summary>The order with its integration type, or null.</summary>
   public async Task<Order?> GetOrderInfoAsync(Guid orderId, CancellationToken ct = default)
   {
     return await orderRepo.GetByIdAsync(orderId, ct);
   }
 
-  /// <summary>The orders placed by the given user with steps, results and answers, newest first.</summary>
   /// <summary>The orders placed by the given user with steps, results and answers, newest first.</summary>
   public async Task<IReadOnlyList<OrderStatusDto>> GetOrderStatusAsync(string? requestedBy)
   {
@@ -179,10 +173,6 @@ public class OrderService(
     return toReturn;
   }
 
-  /// <summary>
-  /// Applies a worker's result to the step and the order: completes or fails the step and starts the next one. A
-  /// message that does not fit the current state is ignored.
-  /// </summary>
   /// <summary>
   /// Applies a worker's result to the step and the order: completes or fails the step and starts the next one. A
   /// message that does not fit the current state is ignored.

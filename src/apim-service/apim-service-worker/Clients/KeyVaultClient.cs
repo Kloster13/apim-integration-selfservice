@@ -6,7 +6,6 @@ namespace apim_service.Clients;
 public class KeyVaultClient(TokenCredential credential, ILogger<KeyVaultClient> logger) : IKeyVaultClient
 {
   /// <inheritdoc/>
-  /// <inheritdoc/>
   public async Task<string> SetSecretAsync(string vaultUri, string secretName, string secretValue,
     IReadOnlyDictionary<string, string> tags)
   {

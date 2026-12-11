@@ -5,21 +5,15 @@ namespace Contracts.RepositoryContracts;
 public interface IOrderRepository
 {
   /// <summary>The order with its integration type, not tracked.</summary>
-  /// <summary>The order with its integration type, not tracked.</summary>
   Task<Order?> GetByIdAsync(Guid id, CancellationToken ct = default);
-  /// <summary>The order, tracked for updates.</summary>
   /// <summary>The order, tracked for updates.</summary>
   Task<Order?> GetTrackedByIdAsync(Guid id, CancellationToken ct = default);
   /// <summary>All orders, not tracked.</summary>
-  /// <summary>All orders, not tracked.</summary>
   Task<IReadOnlyList<Order>> GetAllAsync(CancellationToken ct = default);
-  /// <summary>The order with its integration type and steps, tracked for updates.</summary>
   /// <summary>The order with its integration type and steps, tracked for updates.</summary>
   Task<Order?> GetTrackedWithStepsAsync(Guid id, CancellationToken ct = default);
   /// <summary>The order with its steps, not tracked.</summary>
-  /// <summary>The order with its steps, not tracked.</summary>
   Task<Order?> GetWithStepsAsync(Guid id, CancellationToken ct = default);
-  /// <summary>The order with its answers, not tracked.</summary>
   /// <summary>The order with its answers, not tracked.</summary>
   Task<Order?> GetWithAnswersAsync(Guid id, CancellationToken ct = default);
 

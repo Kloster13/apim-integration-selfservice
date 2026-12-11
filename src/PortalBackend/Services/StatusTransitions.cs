@@ -9,7 +9,6 @@ namespace Services;
 internal static class StatusTransitions
 {
   /// <summary>Whether an order may change from <paramref name="from"/> to <paramref name="to"/>.</summary>
-  /// <summary>Whether an order may change from <paramref name="from"/> to <paramref name="to"/>.</summary>
   public static bool CanMove(OrderStatus from, OrderStatus to) => from switch
   {
     OrderStatus.Received => true,
@@ -17,7 +16,6 @@ internal static class StatusTransitions
     _ => false
   } && from != to;
 
-  /// <summary>Whether a step may change from <paramref name="from"/> to <paramref name="to"/>.</summary>
   /// <summary>Whether a step may change from <paramref name="from"/> to <paramref name="to"/>.</summary>
   public static bool CanMove(StepStatus from, StepStatus to) => from switch
   {

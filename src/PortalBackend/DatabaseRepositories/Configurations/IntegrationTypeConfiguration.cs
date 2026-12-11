@@ -7,7 +7,6 @@ namespace DatabaseRepositories.Configurations;
 internal sealed class IntegrationTypeConfiguration : IEntityTypeConfiguration<IntegrationType>
 {
     /// <summary>Maps the entity to its table, columns and relations.</summary>
-    /// <summary>Maps the entity to its table, columns and relations.</summary>
     public void Configure(EntityTypeBuilder<IntegrationType> builder)
     {
         builder.ToTable("integration_type");
