@@ -6,6 +6,8 @@ namespace DatabaseRepositories.Data;
 
 public static class DatabaseSeeder
 {
+  /// <summary>Adds the REST API and 3PL integration types if they are missing.</summary>
+  /// <summary>Adds the REST API and 3PL integration types if they are missing.</summary>
   public static async Task SeedAsync(AppDbContext context, CancellationToken ct = default)
   {
     if (!await context.IntegrationTypes.AnyAsync(t => t.Id == SeedIds.RestApiType, ct))

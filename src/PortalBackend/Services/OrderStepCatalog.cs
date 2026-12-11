@@ -4,7 +4,7 @@ public record OrderStepInfo(string DisplayName, string? Description);
 
 /// <summary>
 /// The execution steps of an order: the service name a step is stored and routed by, and how it is shown to the
-/// partner. The texts are written for the partner and say nothing about Arla's internals.
+/// partner.
 /// </summary>
 public static class OrderStepCatalog
 {

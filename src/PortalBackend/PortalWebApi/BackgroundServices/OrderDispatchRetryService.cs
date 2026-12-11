@@ -5,7 +5,7 @@ namespace PortalWebApi.BackgroundServices;
 
 public class DispatchRetryOptions
 {
-  /// <summary>How old an order must be before its first command is sent again, so orders being created are left alone.</summary>
+  /// <summary>How old an order must be before its first command is sent again.</summary>
   public TimeSpan RetryAfter { get; set; } = TimeSpan.FromMinutes(1);
 
   /// <summary>How often orders are checked.</summary>
@@ -14,8 +14,7 @@ public class DispatchRetryOptions
 
 /// <summary>
 /// Sends the first command again for orders that were saved but never started, for example because Service Bus was
-/// down when the order was placed. The partner got the order id, so the order must start once Service Bus is back.
-/// An order that still has not started after the step timeout is failed by <see cref="StepTimeoutWatchdog"/>.
+/// down when the order was placed. An order that still has not started after the step timeout is failed by <see cref="StepTimeoutWatchdog"/>.
 /// </summary>
 public class OrderDispatchRetryService(
   IServiceScopeFactory scopeFactory,
@@ -50,7 +49,6 @@ public class OrderDispatchRetryService(
 
     foreach (var orderId in orderIds)
     {
-      // One scope per order, so a failure on one order leaves nothing behind in the context for the next.
       using var scope = scopeFactory.CreateScope();
       try
       {

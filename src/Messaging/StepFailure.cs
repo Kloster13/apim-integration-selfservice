@@ -1,8 +1,7 @@
 namespace Messaging;
 
 /// <summary>
-/// A failure a worker knows about and has written a user-facing text for. Anything else a worker catches is reported
-/// with a generic text, so details from Azure or from the configuration never reach the end user.
+/// A failure a worker knows about and has written a user-facing text for. Anything else is reported with a generic text.
 /// </summary>
 /// <param name="code">A fixed code, see <see cref="StepErrorCodes"/>.</param>
 /// <param name="userMessage">Written in advance. Must not contain environment names, ids, keys or other internals.</param>

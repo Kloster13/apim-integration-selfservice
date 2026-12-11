@@ -43,6 +43,14 @@ public class OrderService(
   IOrderMessagePublisher messagePublisher,
   ILogger<OrderService> logger)
 {
+  /// <summary>
+  /// Validates the answers, saves the order with its steps and publishes the first command. If publishing fails the
+  /// order stays Received.
+  /// </summary>
+  /// <summary>
+  /// Validates the answers, saves the order with its steps and publishes the first command. If publishing fails the
+  /// order stays Received.
+  /// </summary>
   public async Task<OrderConfirmationResponse> CreateOrderAsync(CreateOrderRequest request,
     CancellationToken ct = default)
   {
@@ -72,8 +80,7 @@ public class OrderService(
     await orderRepo.CreateOrderAsync(orderToCreate, ct);
     await uow.SaveChangesAsync(ct);
 
-    // The order is saved from here on, so the partner gets its id even if starting it fails. An order whose first
-    // command was not sent stays Received, and the dispatch retry sends the command again.
+    // An order whose first command was not sent stays Received and is retried by OrderDispatchRetryService.
     try
     {
       await PublishFirstCommandAsync(orderToCreate, type.Name, environments, ct);
@@ -95,8 +102,6 @@ public class OrderService(
 
   /// <summary>
   /// Sends the first command again for an order that was saved but never started, built from what the order stored.
-  /// Sending it twice is safe: the message id is the same, and the APIM step recognizes a subscription it created
-  /// itself.
   /// </summary>
   /// <returns>True if the command was sent; false if the order has started, ended or does not exist.</returns>
   public async Task<bool> DispatchFirstStepAsync(Guid orderId, CancellationToken ct = default)
@@ -121,8 +126,7 @@ public class OrderService(
   }
 
   /// <summary>
-  /// The stored result of a completed step, read from the database. A step that needs something from an earlier
-  /// step asks for it here, so it does not depend on which step finished last.
+  /// The stored result of a completed step, read from the database.
   /// </summary>
   public async Task<T> GetStepResultAsync<T>(Guid orderId, string serviceName, CancellationToken ct = default)
   {
@@ -139,19 +143,21 @@ public class OrderService(
            ?? throw new InvalidOperationException($"Order {orderId}: result of step '{serviceName}' is empty.");
   }
 
+  /// <summary>The order with its integration type, or null.</summary>
+  /// <summary>The order with its integration type, or null.</summary>
   public async Task<Order?> GetOrderInfoAsync(Guid orderId, CancellationToken ct = default)
   {
     return await orderRepo.GetByIdAsync(orderId, ct);
   }
 
+  /// <summary>The orders placed by the given user with steps, results and answers, newest first.</summary>
+  /// <summary>The orders placed by the given user with steps, results and answers, newest first.</summary>
   public async Task<IReadOnlyList<OrderStatusDto>> GetOrderStatusAsync(string? requestedBy)
   {
     if (string.IsNullOrWhiteSpace(requestedBy))
       throw new ArgumentException("RequestedBy is required.");
     var toReturn = new List<OrderStatusDto>();
     var orders = await orderRepo.GetByRequestedBy(requestedBy);
-    
-    
 
     foreach (var order in orders)
     {
@@ -173,6 +179,14 @@ public class OrderService(
     return toReturn;
   }
 
+  /// <summary>
+  /// Applies a worker's result to the step and the order: completes or fails the step and starts the next one. A
+  /// message that does not fit the current state is ignored.
+  /// </summary>
+  /// <summary>
+  /// Applies a worker's result to the step and the order: completes or fails the step and starts the next one. A
+  /// message that does not fit the current state is ignored.
+  /// </summary>
   public async Task<StepUpdateResult> ApplyStepUpdateAsync(OrderStepUpdated message, CancellationToken ct = default)
   {
     var order = await orderRepo.GetTrackedWithStepsAsync(message.OrderId, ct)
@@ -184,8 +198,7 @@ public class OrderService(
 
     var target = message.Succeeded ? StepStatus.Completed : StepStatus.Failed;
 
-    // The same update again: an earlier delivery saved it, but publishing what follows (the next command or the
-    // end-of-order event) may have failed after the save. Give the same outcome again so the caller repeats that.
+    // The same update again: returns the outcome of the saved state.
     if (step.Status == target)
       return Replay(order, step, message, integrationName);
 
@@ -248,8 +261,7 @@ public class OrderService(
     }
     catch (ConcurrencyConflictException)
     {
-      // A fast worker answered before this mark was saved, and the consumer has already moved the order on.
-      // That state is newer than this one, so the mark is dropped.
+      // A worker answer has already moved the order on. The mark is dropped.
     }
   }
 
@@ -258,8 +270,7 @@ public class OrderService(
     orderRepo.GetIdsOfActiveOrdersIdleSinceAsync(cutoff, ct);
 
   /// <summary>
-  /// Fails the order if its current step has not changed since <paramref name="cutoff"/>, so the order does not stay
-  /// in progress forever when a worker never answers or its answer is lost. The steps after it are not started.
+  /// Fails the order if its current step has not changed since <paramref name="cutoff"/>. The steps after it are not started.
   /// </summary>
   /// <returns>The message to publish, or null if the order moved on in the meantime or was changed by someone else.</returns>
   public async Task<OrderFailedMessage?> FailIfTimedOutAsync(Guid orderId, DateTimeOffset cutoff,
@@ -269,8 +280,7 @@ public class OrderService(
     if (order is null || order.Status is not (OrderStatus.Received or OrderStatus.InProgress))
       return null;
 
-    // The current step is the first one that has not ended. Received counts too: it covers an order whose first
-    // command was never published.
+    // The current step is the first one that has not ended.
     var current = order.Steps
       .Where(s => s.Status is StepStatus.Received or StepStatus.InProgress)
       .MinBy(s => s.StepOrder);
@@ -289,7 +299,7 @@ public class OrderService(
     }
     catch (ConcurrencyConflictException)
     {
-      // The worker answered while this ran. Its answer wins, and the next check looks at the order again.
+      // The worker answered in the meantime. Its answer wins.
       return null;
     }
 
@@ -302,7 +312,7 @@ public class OrderService(
 
   /// <summary>
   /// The outcome of an update that is already saved, worked out from the saved state. Ignored when the order has
-  /// moved on since, so a stale duplicate never starts a step twice.
+  /// moved on since.
   /// </summary>
   private static StepUpdateResult Replay(Order order, OrderStep step, OrderStepUpdated message, string integrationName)
   {
@@ -310,7 +320,7 @@ public class OrderService(
 
     if (step.Status == StepStatus.Failed)
     {
-      // A step failed by the timeout has its own code. A late failure from the worker must not notify again.
+      // Only a failure with the stored error code repeats the outcome.
       return order.Status == OrderStatus.Failed && step.ErrorCode == message.ErrorCode
         ? new StepUpdateResult(StepUpdateOutcome.OrderFailed, integrationName, ErrorCode: step.ErrorCode,
           UserMessage: step.UserMessage)

@@ -6,6 +6,8 @@ namespace DatabaseRepositories.Configurations;
 
 internal sealed class AnswerOptionConfiguration : IEntityTypeConfiguration<AnswerOption>
 {
+    /// <summary>Maps the entity to its table, columns and relations.</summary>
+    /// <summary>Maps the entity to its table, columns and relations.</summary>
     public void Configure(EntityTypeBuilder<AnswerOption> builder)
     {
         builder.ToTable("answer_option");

@@ -10,7 +10,7 @@ namespace Services;
 /// <summary>
 /// Turns the stored step results of a completed order into what the partner may see, grouped by environment.
 /// Only names and identifiers are taken over: secrets (subscription keys, client secrets) are never stored in a step
-/// result and are never read here. 
+/// result and are never read here.
 /// </summary>
 public static class OrderResultMapper
 {
@@ -18,6 +18,8 @@ public static class OrderResultMapper
 
   private const string PartnerIdTag = "PartnerID";
 
+  /// <summary>The results of a completed order grouped by environment. Empty for any other status.</summary>
+  /// <summary>The results of a completed order grouped by environment. Empty for any other status.</summary>
   public static IReadOnlyList<EnvironmentResultDto> Map(Order order)
   {
     if (order.Status != OrderStatus.Completed)

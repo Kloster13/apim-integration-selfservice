@@ -21,12 +21,16 @@ public class FlowService(
 {
   private const int MaxPartnerNameLength = 200;
 
+  /// <summary>The integration type with its start question. Throws <see cref="NotFoundException"/> if it does not exist.</summary>
+  /// <summary>The integration type with its start question. Throws <see cref="NotFoundException"/> if it does not exist.</summary>
   public async Task<IntegrationTypeDto?> GetFirstQuestionAsync(Guid integrationId, CancellationToken ct = default)
   {
     var type = await integrationRepo.GetWithStartQuestionAsync(integrationId, ct);
     return type is null ? throw new NotFoundException("Integration not found") : FlowMapping.ToDto(type);
   }
 
+  /// <summary>Validates the answers given so far and returns the next question, or a complete flow.</summary>
+  /// <summary>Validates the answers given so far and returns the next question, or a complete flow.</summary>
   public async Task<FlowStateDto> GetNextQuestionAsync(NextQuestionRequest request, CancellationToken ct = default)
   {
     var type = await integrationRepo.GetByIdWithQuestionsAsync(request.IntegrationId, ct)
@@ -64,8 +68,7 @@ public class FlowService(
     return partnerName;
   }
 
-  // Option values of the environments question. Only sandbox is offered today; the others are ready for when
-  // they are added as options.
+  // Option values of the environments question.
   private static readonly Dictionary<string, ApimEnvironmentName> EnvironmentsByOptionValue =
     new(StringComparer.OrdinalIgnoreCase)
     {
@@ -76,7 +79,7 @@ public class FlowService(
     };
 
   /// <summary>The environments the partner chose in a completed 3PL flow.</summary>
-  /// <param name="answers">The answers the flow was validated from, so the option ids are known to be valid.</param>
+  /// <param name="answers">The answers the flow was validated from.</param>
   public IReadOnlyList<ApimEnvironmentName> GetEnvironments(CompletedFlow flow, IReadOnlyList<QuestionAnswerDto> answers)
   {
     var questionId = QuestionIds.ThreePlEnvironments;

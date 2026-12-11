@@ -8,6 +8,8 @@ namespace PortalWebApi.BackgroundServices.NextStepStrategy;
 
 public class CreateEntraIdAccessStrategy(OrderService orderService) : IStepDispatcher
 {
+  /// <summary>Publishes the CreateEntraIdAccess command for the order.</summary>
+  /// <summary>Publishes the CreateEntraIdAccess command for the order.</summary>
   public async Task DispatchNextStepAsync(IOrderMessagePublisher publisher, OrderStepUpdated completed,
     string nextService,
     CancellationToken ct)

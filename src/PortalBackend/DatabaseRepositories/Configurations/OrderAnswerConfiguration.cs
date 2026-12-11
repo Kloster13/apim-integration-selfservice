@@ -6,6 +6,8 @@ namespace DatabaseRepositories.Configurations;
 
 internal sealed class OrderAnswerConfiguration : IEntityTypeConfiguration<OrderAnswer>
 {
+    /// <summary>Maps the entity to its table, columns and relations.</summary>
+    /// <summary>Maps the entity to its table, columns and relations.</summary>
     public void Configure(EntityTypeBuilder<OrderAnswer> builder)
     {
         builder.ToTable("order_answer");
@@ -19,6 +21,6 @@ internal sealed class OrderAnswerConfiguration : IEntityTypeConfiguration<OrderA
             .HasForeignKey(x => x.OrderId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // QuestionId deliberately has no FK, so history survives configuration changes
+        // QuestionId has no foreign key.
     }
 }

@@ -3,7 +3,6 @@ using Messaging.Dtos;
 namespace apim_service;
 
 public class ApimOptions
-
 {
   public const string SectionName = "Apim";
 

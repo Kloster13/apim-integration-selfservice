@@ -10,6 +10,8 @@ public class AzureManagementClient(
   ILogger<AzureManagementClient> logger,
   TokenCredential credential) : IAzureManagementClient
 {
+  /// <summary>Creates the subscription on the product. Throws if it already exists or Azure returns an error.</summary>
+  /// <summary>Creates the subscription on the product. Throws if it already exists or Azure returns an error.</summary>
   public async Task<CreatedSubscription> CreateSubscription(string azureSubscriptionId, string resourceGroupName,
     string serviceName, string productId, string subscriptionName)
   {
@@ -39,18 +41,18 @@ public class AzureManagementClient(
     var response = await httpClient.SendAsync(message);
     var content = await response.Content.ReadAsStringAsync();
 
-    // A non-success answer must not look like success: the exception reaches the handler, which reports StepFailed.
     if (!response.IsSuccessStatusCode)
       throw new HttpRequestException(
         $"APIM returned {(int)response.StatusCode} {response.ReasonPhrase} when creating subscription '{subscriptionName}': {content}",
         inner: null, response.StatusCode);
 
-    // The answer is the created subscription, so the result comes from Azure and not from what was sent.
     var createdSubscription = ParseSubscription(content, subscriptionName);
     logger.LogInformation("Created APIM subscription {Name} in {Service}", createdSubscription.Name, serviceName);
     return createdSubscription;
   }
 
+  /// <inheritdoc/>
+  /// <inheritdoc/>
   public async Task<CreatedSubscription?> GetSubscription(string azureSubscriptionId, string resourceGroupName,
     string serviceName, string subscriptionName)
   {
@@ -64,7 +66,6 @@ public class AzureManagementClient(
     if (response.StatusCode == HttpStatusCode.NotFound)
       return null;
 
-    // The subscription itself holds no keys (they only come from listSecrets), so the body is safe to log on error.
     var content = await response.Content.ReadAsStringAsync();
     if (!response.IsSuccessStatusCode)
       throw new HttpRequestException(
@@ -91,6 +92,8 @@ public class AzureManagementClient(
     return new CreatedSubscription(name, displayName, state ?? "active", createdDate, scope ?? "");
   }
 
+  /// <inheritdoc/>
+  /// <inheritdoc/>
   public async Task DeleteSubscription(string azureSubscriptionId, string resourceGroupName, string serviceName,
     string subscriptionName)
   {
@@ -113,12 +116,14 @@ public class AzureManagementClient(
       inner: null, response.StatusCode);
   }
 
+  /// <inheritdoc/>
+  /// <inheritdoc/>
   public async Task<string> GetPrimaryKey(string azureSubscriptionId, string resourceGroupName, string serviceName,
     string subscriptionName)
   {
     var token = await GetTokenAsync(ct: CancellationToken.None);
 
-    // The keys are not part of the subscription itself, they only come from listSecrets (a POST without body).
+    // The keys come from listSecrets.
     using var request = new HttpRequestMessage(HttpMethod.Post,
       $"{SubscriptionPath(azureSubscriptionId, resourceGroupName, serviceName, subscriptionName)}/listSecrets{ApiVersionQuery}");
     request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {token}");
@@ -126,7 +131,7 @@ public class AzureManagementClient(
     using var response = await httpClient.SendAsync(request);
     var content = await response.Content.ReadAsStringAsync();
 
-    // The success body holds the keys and is never logged or put in a message. An error body does not.
+    // The success body holds the keys and is not logged.
     if (!response.IsSuccessStatusCode)
       throw new HttpRequestException(
         $"APIM returned {(int)response.StatusCode} {response.ReasonPhrase} when reading keys for subscription '{subscriptionName}': {content}",

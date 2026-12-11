@@ -6,6 +6,8 @@ namespace DatabaseRepositories.Configurations;
 
 internal sealed class TransitionConfiguration : IEntityTypeConfiguration<Transition>
 {
+    /// <summary>Maps the entity to its table, columns and relations.</summary>
+    /// <summary>Maps the entity to its table, columns and relations.</summary>
     public void Configure(EntityTypeBuilder<Transition> builder)
     {
         builder.ToTable("transition");

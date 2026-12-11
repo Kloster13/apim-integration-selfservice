@@ -13,6 +13,8 @@ public class EntraIdHandler(
   private const string ServiceName = "entra-id-service";
   private static readonly JsonSerializerOptions ResultJsonOptions = new(JsonSerializerDefaults.Web);
 
+  /// <summary>Simulates creating the Entra ID access and publishes StepCompleted.</summary>
+  /// <summary>Simulates creating the Entra ID access and publishes StepCompleted.</summary>
   public async Task HandleCreateEntraIdAsync(CreateEntraIdAccess message, CancellationToken ct)
   {
     logger.LogInformation(
@@ -22,10 +24,9 @@ public class EntraIdHandler(
     logger.LogInformation("EntraId access created for {OrderId}", message.OrderId);
 
     var stepResult = new EntraIdStepResult("Simulated success");
-    
+
     await publisher.PublishAsync(ServiceBusPublisher.EventTypes.StepCompleted,
       new OrderStepUpdated(message.OrderId, message.RequestedBy, ServiceName, Succeeded: true,
         Result: JsonSerializer.SerializeToElement(stepResult, ResultJsonOptions)), ct: ct);
-    
   }
 }

@@ -23,13 +23,17 @@ public class SubscriptionHandler(
   private const string ServiceName = "apim-service";
   private const int MaxSubscriptionNameLength = 80;
 
-  // camelCase, so results from different workers look the same
+  // camelCase JSON
   private static readonly JsonSerializerOptions ResultJsonOptions = new(JsonSerializerDefaults.Web);
 
+  /// <summary>
+  /// Creates the APIM subscription and its key secret in every requested environment and publishes StepCompleted, or
+  /// StepFailed on failure. Environments created in this run are rolled back on failure.
+  /// </summary>
   /// <param name="deliveryCount">How many times Service Bus has delivered this message, starting at 1.</param>
   /// <exception cref="TransientStepException">
   /// A temporary failure on a delivery that is not the last one. The caller must abandon the message so it is
-  /// delivered again. Anything already created has been rolled back.
+  /// delivered again.
   /// </exception>
   public async Task HandleCreateSubscriptionAsync(CreateSubscriptionMessage message, int deliveryCount,
     CancellationToken ct)
@@ -48,9 +52,7 @@ public class SubscriptionHandler(
     }
     catch (Exception e) when (e is not OperationCanceledException)
     {
-      // Every failure is reported to the portal as StepFailed, so the order does not hang in InProgress.
-      // Cancellation is left out: it means the worker is shutting down, not that the step failed.
-      // The technical text stays in the log. The portal only gets a code and a text written in advance.
+      // Cancellation is not reported as a failure. The portal only gets a code and a prepared text.
       var (code, userMessage) = StepFailure.Classify(e, IsTransient(e));
       logger.LogError(e, "Order {OrderId}: step {Step} failed with {ErrorCode}", message.OrderId, ServiceName, code);
       await publisher.PublishAsync(ServiceBusPublisher.EventTypes.StepFailed,
@@ -123,7 +125,7 @@ public class SubscriptionHandler(
             productId: productId,
             subscriptionName: subscriptionName);
 
-          // Registered right away, so a failure in the key or secret step below still rolls the subscription back.
+          // Registered for rollback.
           createdTargets.Add((env, config));
         }
 
@@ -138,13 +140,12 @@ public class SubscriptionHandler(
     catch
     {
       await RollbackAsync(createdTargets, subscriptionName, message.OrderId);
-      throw; // the original error is what gets reported to the portal
+      throw;
     }
 
     return toReturn;
   }
 
-  // Allows for the clock in Azure being a little behind the portal's, where the order time comes from.
   private static readonly TimeSpan ClockSkew = TimeSpan.FromMinutes(5);
 
   /// <summary>
@@ -158,7 +159,7 @@ public class SubscriptionHandler(
     && createdDate >= orderCreatedAt - ClockSkew
     && existing.Scope.EndsWith($"/products/{productId}", StringComparison.OrdinalIgnoreCase);
 
-  // The tags the existing APIM secrets carry. Owner is not set: the subscription is created without an owner.
+  // The tags set on the key secret.
   private static Dictionary<string, string> BuildSecretTags(CreatedSubscription created, string productId)
   {
     var tags = new Dictionary<string, string>
@@ -191,15 +192,14 @@ public class SubscriptionHandler(
       }
       catch (Exception e)
       {
-        // Must not hide the original error. The subscription needs manual cleanup, so make that visible.
         logger.LogError(e,
           "Order {OrderId}: rollback failed, APIM subscription {SubscriptionName} must be deleted manually in environment {Env}",
           orderId, subscriptionName, env);
       }
     }
   }
-  // The naming convention is {Integration}-{PartnerName}, e.g. 3PL-AcmeLogistics. The name is also used for secrets in
-  // Key Vault, which only allow letters, digits and hyphens, so each part is letters and digits only.
+
+  // Name format: {Integration}-{PartnerName}, e.g. 3PL-AcmeLogistics. Each part is letters and digits only.
   private static string BuildSubscriptionName(string integrationName, string partnerName)
   {
     var partner = ToNamePart(partnerName);
@@ -242,8 +242,7 @@ public class SubscriptionHandler(
     return sb.ToString();
   }
 
-  // The management client throws HttpRequestException with the status code from APIM. A missing status code means
-  // the request never got an answer (network, DNS, timeout), which is also worth another try. 4xx is not.
+  // Transient: no answer, 408, 429 and 5xx.
   private static bool IsTransient(Exception e) => e switch
   {
     HttpRequestException { StatusCode: null or HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests } => true,

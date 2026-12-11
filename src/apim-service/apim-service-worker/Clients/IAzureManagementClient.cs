@@ -2,6 +2,8 @@ namespace apim_service.Clients;
 
 public interface IAzureManagementClient
 {
+  /// <summary>Creates the APIM subscription on the product and returns it as Azure has it.</summary>
+  /// <summary>Creates the APIM subscription on the product and returns it as Azure has it.</summary>
   Task<CreatedSubscription> CreateSubscription(string azureSubscriptionId, string resourceGroupName, string serviceName,
     string productId, string subscriptionName);
 

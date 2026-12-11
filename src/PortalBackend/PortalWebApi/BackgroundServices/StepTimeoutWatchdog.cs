@@ -16,7 +16,7 @@ public class StepTimeoutOptions
 
 /// <summary>
 /// Fails orders whose current step never reports back, for example because the worker is down, its answer was
-/// dead-lettered, or the next command was never published. Without it such an order stays in progress for ever.
+/// dead-lettered, or the next command was never published.
 /// </summary>
 public class StepTimeoutWatchdog(
   IServiceScopeFactory scopeFactory,
@@ -28,8 +28,7 @@ public class StepTimeoutWatchdog(
   {
     var settings = options.Value;
 
-    // Answers that queued up while the portal was down are handled by the consumer first. Checking right away would
-    // fail orders whose answer is already waiting in the subscription.
+    // The first check comes one step timeout after startup.
     await Task.Delay(settings.StepTimeout, ct);
 
     using var timer = new PeriodicTimer(settings.CheckInterval);
@@ -56,7 +55,6 @@ public class StepTimeoutWatchdog(
 
     foreach (var orderId in orderIds)
     {
-      // One scope per order, so a conflict on one order leaves nothing behind in the context for the next.
       using var scope = scopeFactory.CreateScope();
       var failed = await scope.ServiceProvider.GetRequiredService<OrderService>()
         .FailIfTimedOutAsync(orderId, cutoff, ct);
@@ -73,7 +71,6 @@ public class StepTimeoutWatchdog(
       }
       catch (Exception e) when (e is not OperationCanceledException)
       {
-        // The order is already failed in the database, which is what the portal shows. Only the notification is lost.
         logger.LogError(e, "Order {OrderId}: timed out, but publishing OrderFailed failed", orderId);
       }
     }

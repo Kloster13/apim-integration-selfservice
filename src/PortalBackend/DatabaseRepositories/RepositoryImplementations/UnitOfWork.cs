@@ -7,6 +7,8 @@ namespace DatabaseRepositories.RepositoryImplementations;
 
 internal sealed class UnitOfWork(AppDbContext context) : IUnitOfWork
 {
+  /// <inheritdoc/>
+  /// <inheritdoc/>
   public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
   {
     try

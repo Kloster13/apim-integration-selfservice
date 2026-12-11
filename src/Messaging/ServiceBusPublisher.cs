@@ -33,6 +33,8 @@ public class ServiceBusPublisher : IOrderMessagePublisher
     sender = client.CreateSender(options.Value.Topics["sbt-selfservice"].Name);
   }
 
+  /// <inheritdoc/>
+  /// <inheritdoc/>
   public async Task PublishAsync<T>(
     string eventType,
     T payload,

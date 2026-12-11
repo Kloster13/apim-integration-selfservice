@@ -18,14 +18,18 @@ public class KeyVaultHandler(
 {
   private const string ServiceName = "key-vault-service";
 
-  // The partner's own credentials are not collected (US13), so a new secret starts with a placeholder.
+  // Value of a new secret.
   private const string PlaceholderSecretValue = "PROVIDE_CLIENT_SECRET_HERE";
   private static readonly JsonSerializerOptions ResultJsonOptions = new(JsonSerializerDefaults.Web);
 
+  /// <summary>
+  /// Creates or tags the partner secret in every requested environment and publishes StepCompleted, or StepFailed on
+  /// failure. Secrets changed in this run are rolled back on failure.
+  /// </summary>
   /// <param name="deliveryCount">How many times Service Bus has delivered this message, starting at 1.</param>
   /// <exception cref="TransientStepException">
   /// A temporary failure on a delivery that is not the last one. The caller must abandon the message so it is
-  /// delivered again. Anything already changed has been rolled back.
+  /// delivered again.
   /// </exception>
   public async Task HandleTagRegistrationAsync(RegisterPartnerTagsMessage message, int deliveryCount,
     CancellationToken ct)
@@ -44,9 +48,7 @@ public class KeyVaultHandler(
     }
     catch (Exception e) when (e is not OperationCanceledException)
     {
-      // Every failure is reported to the portal as StepFailed, so the order does not hang in InProgress.
-      // Cancellation is left out: it means the worker is shutting down, not that the step failed.
-      // The technical text stays in the log. The portal only gets a code and a text written in advance.
+      // Cancellation is not reported as a failure. The portal only gets a code and a prepared text.
       var (code, userMessage) = StepFailure.Classify(e, IsTransient(e));
       logger.LogError(e, "Order {OrderId}: step {Step} failed with {ErrorCode}", message.OrderId, ServiceName, code);
       await publisher.PublishAsync(ServiceBusPublisher.EventTypes.StepFailed,
@@ -73,8 +75,7 @@ public class KeyVaultHandler(
       if (!options.Value.Environments.TryGetValue(env, out var config))
         throw new StepException(StepErrorCodes.ConfigMissing, StepErrorMessages.ConfigMissing,
           $"APIM environment '{env}' is not configured.");
-      // The partner secret is named after the subscription. The APIM key secret has the environment as a suffix,
-      // so the two never share a name when they sit in the same vault.
+      // The partner secret is named after the APIM subscription.
       targets.Add((env, config, message.ApimSubscriptionName));
     }
 
@@ -94,7 +95,7 @@ public class KeyVaultHandler(
     {
       foreach (var (env, config, keyName) in targets)
       {
-        // SystemID belongs to the environment, so it comes from this worker's config and not from the order.
+        // SystemID comes from this worker's config.
         var tags = new List<KeyValuePair<string, string>>(message.Tags);
         if (!string.IsNullOrWhiteSpace(config.SystemID))
           tags.Add(new KeyValuePair<string, string>("SystemID", config.SystemID));
@@ -108,7 +109,7 @@ public class KeyVaultHandler(
     catch
     {
       await RollbackAsync(changed, message.OrderId);
-      throw; // the original error is what gets reported to the portal
+      throw;
     }
 
     return toReturn;
@@ -126,7 +127,6 @@ public class KeyVaultHandler(
       }
       catch (Exception e)
       {
-        // Must not hide the original error. The secret needs manual cleanup, so make that visible.
         logger.LogError(e,
           "Order {OrderId}: rollback failed, secret {KeyName} must be cleaned up manually in environment {Env}",
           orderId, keyName, env);
@@ -134,10 +134,10 @@ public class KeyVaultHandler(
     }
   }
 
-  // Tolerates a clock on the portal that runs ahead of Key Vault's.
   private static readonly TimeSpan ClockSkew = TimeSpan.FromMinutes(5);
 
-  // A message without an order time (sent before the field existed) never claims an existing secret.
+  // A secret created after the order was placed (with clock skew) was created by this order. A message without an
+  // order time never claims a secret.
   private static bool CreatedByThisOrder(DateTimeOffset createdOn, DateTimeOffset orderCreatedAt) =>
     orderCreatedAt != default && createdOn >= orderCreatedAt - ClockSkew;
 

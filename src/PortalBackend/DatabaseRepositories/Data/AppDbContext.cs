@@ -14,6 +14,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<OrderAnswer> OrderAnswers => Set<OrderAnswer>();
     public DbSet<OrderStep> OrderSteps => Set<OrderStep>();
 
+    /// <summary>Maps the PostgreSQL enums, applies the entity configurations and sets snake_case column names.</summary>
+    /// <summary>Maps the PostgreSQL enums, applies the entity configurations and sets snake_case column names.</summary>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         var translator = new UpperSnakeCaseNameTranslator();
@@ -24,7 +26,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
 
-        // snake_case column names, as in the EER diagram
         foreach (var property in modelBuilder.Model.GetEntityTypes().SelectMany(e => e.GetProperties()))
             property.SetColumnName(SnakeCase.Lower(property.Name));
     }

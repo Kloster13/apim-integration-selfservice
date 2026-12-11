@@ -6,13 +6,15 @@ namespace key_vault_service_worker.Clients;
 
 public class KeyVaultClient(TokenCredential credential) : IKeyVaultClient
 {
+  /// <inheritdoc/>
+  /// <inheritdoc/>
   public async Task<DateTimeOffset?> GetCreatedOnAsync(string vaultUri, string secretName)
   {
     var client = new SecretClient(new Uri(vaultUri), credential);
 
     try
     {
-      // Each update of the value adds a version, so the oldest version tells when the secret was first created.
+      // The oldest version gives the creation time.
       DateTimeOffset? earliest = null;
       await foreach (var version in client.GetPropertiesOfSecretVersionsAsync(secretName))
       {
@@ -39,6 +41,8 @@ public class KeyVaultClient(TokenCredential credential) : IKeyVaultClient
     }
   }
 
+  /// <inheritdoc/>
+  /// <inheritdoc/>
   public async Task<SecretChange> UpsertSecretWithTags(string vaultUri, string secretName, string valueIfNew, string contentType,
     List<KeyValuePair<string, string>> tags)
   {
@@ -54,19 +58,21 @@ public class KeyVaultClient(TokenCredential credential) : IKeyVaultClient
       return await CreateAsync(client, secretName, valueIfNew, contentType, tags);
     }
 
-    // The value is left alone: it may already hold the partner's own credentials.
+    // The existing value is kept.
     var previousTags = new Dictionary<string, string>(existing.Properties.Tags);
     await UpdateTagsAsync(client, existing.Properties, tags);
     return new SecretChange(Created: false, previousTags);
   }
 
+  /// <inheritdoc/>
+  /// <inheritdoc/>
   public async Task UndoSecretChange(string vaultUri, string secretName, SecretChange change)
   {
     var client = new SecretClient(new Uri(vaultUri), credential);
 
     if (change.Created)
     {
-      // Waits for the delete, so that a redelivered message can recover the secret instead of colliding with it.
+      // Waits for the delete to finish.
       var delete = await client.StartDeleteSecretAsync(secretName);
       await delete.WaitForCompletionAsync();
       return;
@@ -92,7 +98,7 @@ public class KeyVaultClient(TokenCredential credential) : IKeyVaultClient
     }
     catch (RequestFailedException ex) when (ex.Status == 409 && ex.ErrorCode == "ObjectIsDeletedButRecoverable")
     {
-      // An earlier attempt created the secret and its rollback deleted it. Soft delete keeps the name occupied.
+      // Recovers a soft-deleted secret of the same name.
       var recover = await client.StartRecoverDeletedSecretAsync(secretName);
       await recover.WaitForCompletionAsync();
       await UpdateTagsAsync(client, recover.Value, tags);

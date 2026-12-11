@@ -70,7 +70,6 @@ public class OrderEndedConsumer(
         break;
       }
       default:
-        // The message is already settled by the dead-letter call, so it must not be completed as well.
         logger.LogWarning("Unknown event type {EventType} on message {MessageId}", messageType, args.Message.MessageId);
         await args.DeadLetterMessageAsync(args.Message, "UnknownEventType", messageType, args.CancellationToken);
         return;
@@ -85,6 +84,8 @@ public class OrderEndedConsumer(
     return Task.CompletedTask;
   }
 
+  /// <summary>Stops the Service Bus processor and the service.</summary>
+  /// <summary>Stops the Service Bus processor and the service.</summary>
   public override async Task StopAsync(CancellationToken ct)
   {
     if (processor is not null)

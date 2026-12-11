@@ -17,6 +17,8 @@ public static class PartnerTagMapper
   private const string FlowClientCredentials = "client_credentials";
   private const string FlowRopc = "ropc";
 
+  /// <summary>The Key Vault tags for the order's answers.</summary>
+  /// <summary>The Key Vault tags for the order's answers.</summary>
   public static List<KeyValuePair<string, string>> Build(IEnumerable<OrderAnswer> answers)
   {
     var byQuestion = answers.ToDictionary(a => a.QuestionId, a => a.Value);
@@ -31,7 +33,7 @@ public static class PartnerTagMapper
       new("PartnerID", Text(QuestionIds.ThreePlPartnerId))
     };
 
-    // A pull partner never reaches Q11 and gets N for both: Arla makes no outbound call that needs either.
+    // A partner that skips the authentication question gets N for both.
     byQuestion.TryGetValue(QuestionIds.ThreePlAuthentication, out var auth);
     tags.Add(new("SecurityModelOauth", auth == AuthOAuth ? OAuthModel(byQuestion) : "N"));
     tags.Add(new("BasicAuthorization", auth == AuthBasic ? "Y" : "N"));
@@ -43,9 +45,7 @@ public static class PartnerTagMapper
     tags.Add(new("ItemDataNotification", Text(QuestionIds.ThreePlItemDataUrl)));
     tags.Add(new("OrderMessage", Text(QuestionIds.ThreePlOrderMessageUrl)));
 
-    // Not asked in the flow. Same values as on every existing partner object seen so far. The rule behind
-    // SubscriptionNeeded is not known, so it is a fixed value for now. GLNLookup is left out: some partner
-    // objects do not have it, and the flow has no source for it.
+    // Fixed values, not asked in the flow.
     tags.Add(new("SubscriptionNeeded", "N"));
     tags.Add(new("OldSecretID", NotApplicable));
 
@@ -62,7 +62,6 @@ public static class PartnerTagMapper
     {
       FlowClientCredentials => "Y",
       FlowRopc => "ROPC",
-      // Q12 is required on the OAuth path, so this does not happen after validation
       var other => throw new InvalidOperationException($"Unknown OAuth flow '{other}'.")
     };
 }

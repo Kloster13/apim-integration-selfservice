@@ -6,6 +6,8 @@ namespace DatabaseRepositories.Configurations;
 
 internal sealed class OrderStepConfiguration : IEntityTypeConfiguration<OrderStep>
 {
+    /// <summary>Maps the entity to its table, columns and relations.</summary>
+    /// <summary>Maps the entity to its table, columns and relations.</summary>
     public void Configure(EntityTypeBuilder<OrderStep> builder)
     {
         builder.ToTable("order_step");
@@ -15,7 +17,6 @@ internal sealed class OrderStepConfiguration : IEntityTypeConfiguration<OrderSte
         builder.Property(x => x.ErrorCode).HasMaxLength(100);
         builder.Property(x => x.UserMessage).HasColumnType("text");
 
-        // See OrderConfiguration: the consumer and the timeout watchdog must not overwrite each other.
         builder.Property(x => x.Status).IsConcurrencyToken();
 
         builder.HasOne(x => x.Order)

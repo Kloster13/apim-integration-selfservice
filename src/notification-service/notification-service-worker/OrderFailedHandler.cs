@@ -4,7 +4,7 @@ namespace notification_service_worker;
 
 public class OrderFailedHandler
 {
-  // Only the code and the user text are used here. The portal has already replaced anything technical.
+  /// <summary>Writes the failed order, its error and the user it is sent to on the console.</summary>
   public Task HandleAsync(OrderFailedMessage message, CancellationToken ct)
   {
     Console.WriteLine($"Order {message.OrderId} failed" +

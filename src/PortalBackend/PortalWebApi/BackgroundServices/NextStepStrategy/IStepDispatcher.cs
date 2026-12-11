@@ -5,5 +5,6 @@ namespace PortalWebApi.BackgroundServices.NextStepStrategy;
 
 public interface IStepDispatcher
 {
-  Task DispatchNextStepAsync(IOrderMessagePublisher publisher,OrderStepUpdated completed, string nextService, CancellationToken ct);
+  /// <summary>Publishes the command that starts the next step after <paramref name="completed"/>.</summary>
+  Task DispatchNextStepAsync(IOrderMessagePublisher publisher, OrderStepUpdated completed, string nextService, CancellationToken ct);
 }

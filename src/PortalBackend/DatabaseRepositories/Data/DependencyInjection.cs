@@ -7,6 +7,8 @@ using Contracts.RepositoryContracts;
 namespace DatabaseRepositories.Data;
 public static class DependencyInjection
 {
+    /// <summary>Registers the Npgsql <see cref="AppDbContext"/>, the repositories and the unit of work.</summary>
+    /// <summary>Registers the Npgsql <see cref="AppDbContext"/>, the repositories and the unit of work.</summary>
     public static IServiceCollection AddDatabase(this IServiceCollection services, string connectionString)
     {
         var translator = new UpperSnakeCaseNameTranslator();

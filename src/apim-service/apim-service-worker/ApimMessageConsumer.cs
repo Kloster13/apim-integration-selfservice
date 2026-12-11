@@ -63,7 +63,6 @@ public class ApimMessageConsumer(
 
         break;
       default:
-        // The message is already settled by the dead-letter call, so it must not be completed as well.
         await args.DeadLetterMessageAsync(args.Message, "UnknownEventType", messageType, args.CancellationToken);
         return;
     }
@@ -77,6 +76,8 @@ public class ApimMessageConsumer(
     return Task.CompletedTask;
   }
 
+  /// <summary>Stops the Service Bus processor and the service.</summary>
+  /// <summary>Stops the Service Bus processor and the service.</summary>
   public override async Task StopAsync(CancellationToken ct)
   {
     if (processor is not null)

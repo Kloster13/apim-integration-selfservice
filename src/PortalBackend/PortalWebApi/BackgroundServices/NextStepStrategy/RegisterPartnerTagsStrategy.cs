@@ -9,6 +9,8 @@ namespace PortalWebApi.BackgroundServices.NextStepStrategy;
 
 public class RegisterPartnerTagsStrategy(OrderService orderService, FlowService flowService) : IStepDispatcher
 {
+  /// <summary>Publishes the RegisterPartnerTags command built from the APIM result and the order's answers.</summary>
+  /// <summary>Publishes the RegisterPartnerTags command built from the APIM result and the order's answers.</summary>
   public async Task DispatchNextStepAsync(IOrderMessagePublisher publisher, OrderStepUpdated completed,
     string nextService, CancellationToken ct)
   {
