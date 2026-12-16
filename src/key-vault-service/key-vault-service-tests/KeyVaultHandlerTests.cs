@@ -17,7 +17,6 @@ public class KeyVaultHandlerTests
 {
   private const string SbVault = "https://kv-sb.vault.azure.net/";
   private const string QaVault = "https://kv-qa.vault.azure.net/";
-  private const string PlaceholderValue = "PROVIDE_CLIENT_SECRET_HERE";
   private const int MaxDeliveryCount = 5;
 
   private readonly Mock<IKeyVaultClient> keyVault = new(MockBehavior.Strict);
@@ -89,6 +88,10 @@ public class KeyVaultHandlerTests
   }
 
   // ---------- happy path ----------
+  private static bool IsValidGuid(string value)
+  {
+    return Guid.TryParse(value, out _);
+  }
 
   [Fact]
   public async Task Success_CreatesPartnerSecretNamedAfterSubscription()
@@ -97,7 +100,8 @@ public class KeyVaultHandlerTests
 
     await CreateHandler().HandleTagRegistrationAsync(Message(), 1, CancellationToken.None);
 
-    keyVault.Verify(k => k.UpsertSecretWithTags(SbVault, "3pl-acme", PlaceholderValue, "3PL:PartnerID:PL02-3PL",
+    keyVault.Verify(k => k.UpsertSecretWithTags(SbVault, "3pl-acme", It.Is<string>(value => IsValidGuid(value)),
+      "3PL:PartnerID:PL02-3PL",
       It.IsAny<List<KeyValuePair<string, string>>>()), Times.Once);
   }
 
@@ -176,7 +180,8 @@ public class KeyVaultHandlerTests
     Assert.Null(update.ErrorCode);
     Assert.Null(update.UserMessage);
 
-    var result = update.Result!.Value.Deserialize<KeyVaultStepResult>(new JsonSerializerOptions(JsonSerializerDefaults.Web));
+    var result =
+      update.Result!.Value.Deserialize<KeyVaultStepResult>(new JsonSerializerOptions(JsonSerializerDefaults.Web));
     var entry = Assert.Single(result!.Results);
     Assert.Equal(ApimEnvironmentName.SB, entry.Environment);
     Assert.Equal("3pl-acme", entry.KeyName);
@@ -198,7 +203,8 @@ public class KeyVaultHandlerTests
       It.Is<List<KeyValuePair<string, string>>>(t => t.Contains(new("SystemID", "QSA")))), Times.Once);
 
     var update = SinglePublished(ServiceBusPublisher.EventTypes.StepCompleted);
-    var result = update.Result!.Value.Deserialize<KeyVaultStepResult>(new JsonSerializerOptions(JsonSerializerDefaults.Web));
+    var result =
+      update.Result!.Value.Deserialize<KeyVaultStepResult>(new JsonSerializerOptions(JsonSerializerDefaults.Web));
     Assert.Equal([ApimEnvironmentName.SB, ApimEnvironmentName.QA], result!.Results.Select(r => r.Environment));
   }
 
@@ -429,11 +435,13 @@ public class KeyVaultHandlerTests
   [Fact]
   public async Task RollbackFailure_DoesNotStopTheRestOfTheRollback()
   {
-    options.Environments[ApimEnvironmentName.DEV] = new ApimEnvironment { VaultURI = "https://kv-dev.vault.azure.net/" };
+    options.Environments[ApimEnvironmentName.DEV] =
+      new ApimEnvironment { VaultURI = "https://kv-dev.vault.azure.net/" };
     SetupUpsert("https://kv-dev.vault.azure.net/", Created());
     SetupUpsert(SbVault, Created());
     SetupUpsertThrows(QaVault, new RequestFailedException(403, "Forbidden"));
-    keyVault.Setup(k => k.UndoSecretChange("https://kv-dev.vault.azure.net/", It.IsAny<string>(), It.IsAny<SecretChange>()))
+    keyVault.Setup(k =>
+        k.UndoSecretChange("https://kv-dev.vault.azure.net/", It.IsAny<string>(), It.IsAny<SecretChange>()))
       .ThrowsAsync(new RequestFailedException(500, "Undo failed"));
     SetupUndo(SbVault);
 

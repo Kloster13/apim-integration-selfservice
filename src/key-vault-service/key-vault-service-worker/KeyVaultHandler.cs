@@ -18,8 +18,6 @@ public class KeyVaultHandler(
 {
   private const string ServiceName = "key-vault-service";
 
-  // Value of a new secret.
-  private const string PlaceholderSecretValue = "PROVIDE_CLIENT_SECRET_HERE";
   private static readonly JsonSerializerOptions ResultJsonOptions = new(JsonSerializerDefaults.Web);
 
   /// <summary>
@@ -40,9 +38,10 @@ public class KeyVaultHandler(
       result = await RegisterTagsAsync(message);
     }
     catch (Exception e) when (e is not OperationCanceledException && IsTransient(e)
-                              && deliveryCount < options.Value.MaxDeliveryCount)
+                                                                  && deliveryCount < options.Value.MaxDeliveryCount)
     {
-      logger.LogWarning(e, "Order {OrderId}: step {Step} hit a temporary failure on delivery {Delivery} of {Max}, retrying",
+      logger.LogWarning(e,
+        "Order {OrderId}: step {Step} hit a temporary failure on delivery {Delivery} of {Max}, retrying",
         message.OrderId, ServiceName, deliveryCount, options.Value.MaxDeliveryCount);
       throw new TransientStepException(e);
     }
@@ -100,7 +99,8 @@ public class KeyVaultHandler(
         if (!string.IsNullOrWhiteSpace(config.SystemID))
           tags.Add(new KeyValuePair<string, string>("SystemID", config.SystemID));
 
-        var change = await keyVaultClient.UpsertSecretWithTags(config.VaultURI, keyName, PlaceholderSecretValue,
+        var secretValue = Guid.NewGuid().ToString();
+        var change = await keyVaultClient.UpsertSecretWithTags(config.VaultURI, keyName, secretValue,
           ContentType(message.PartnerId), tags);
         changed.Add((env, config, keyName, change));
         toReturn.Results.Add(new KeyVaultResult(env, keyName, tags));
@@ -140,8 +140,6 @@ public class KeyVaultHandler(
   // order time never claims a secret.
   private static bool CreatedByThisOrder(DateTimeOffset createdOn, DateTimeOffset orderCreatedAt) =>
     orderCreatedAt != default && createdOn >= orderCreatedAt - ClockSkew;
-
-  // 3PL:PartnerID:PL02-3PL. The tag keeps the underscore (PL02_3PL), the content type has a hyphen.
   private static string ContentType(string partnerId) => $"3PL:PartnerID:{partnerId.Replace('_', '-')}";
 
   private static bool IsTransient(Exception e) => e switch
