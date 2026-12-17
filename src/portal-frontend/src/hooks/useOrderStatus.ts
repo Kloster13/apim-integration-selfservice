@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { getOrderStatus } from "../apiService";
 import type { OrderStatus } from "../types";
 
-const POLL_INTERVAL_MS = 3000;
+const POLL_INTERVAL_MS = 1000;
 
 function isActive(order: OrderStatus) {
   return order.status === "Received" || order.status === "InProgress";
